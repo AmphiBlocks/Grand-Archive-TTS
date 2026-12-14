@@ -1,0 +1,7 @@
+{
+  "save": "Grand-Archive-Fracturized.json",
+  "src": "src",
+  "fields": {"LuaScript": ".lua", "XmlUI": ".xml"},
+  "clear_vector_lines": true,
+  "build": "build"
+}

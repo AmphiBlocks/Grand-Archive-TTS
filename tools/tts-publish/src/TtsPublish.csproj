@@ -1,0 +1,33 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>tts-publish</AssemblyName>
+    <RootNamespace>TtsPublish</RootNamespace>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PlatformTarget>x64</PlatformTarget>
+    <SelfContained>false</SelfContained>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Native Steamworks redistributable (Valve-signed steam_api64.dll from the Steamworks.NET
+         2024.8.0 standalone release = Steamworks SDK 1.60). It must match the Steamworks.NET version:
+         TTS's own copy (SDK 1.61) lacks SteamAPI_ISteamClient_GetISteamGameSearch and fails at init. -->
+    <SteamApiDll Condition="'$(SteamApiDll)' == ''">$(MSBuildThisFileDirectory)..\native\steam_api64.dll</SteamApiDll>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Steamworks.NET" Version="2024.8.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="steam_appid.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(SteamApiDll)" Link="steam_api64.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('$(SteamApiDll)')" />
+  </ItemGroup>
+
+  <Target Name="CheckSteamApiDll" BeforeTargets="Build">
+    <Error Condition="!Exists('$(SteamApiDll)')" Text="steam_api64.dll not found at '$(SteamApiDll)'. Pass -p:SteamApiDll=&lt;path&gt; (from the Steamworks.NET 2024.8.0 standalone release)." />
+  </Target>
+
+</Project>

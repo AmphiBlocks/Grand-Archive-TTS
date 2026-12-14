@@ -1,0 +1,93 @@
+<Panel
+  id="quick_action_token"
+  position="-170 300 0"
+  rotation="180 180 0"
+  width="300" height="200"
+  scale="2"
+>
+  <Panel position="0 0 0" width="250" height="120" rotation="0 0 0">
+      <GridLayout id="quick_action_grid" cellSize="300 80" spacing="10 10" childAlignment="MiddleCenter">
+          <Button
+            colors="#88B8E8|#A8D8FF|#5088C8|#E8F8FF"
+            fontStyle="Bold"
+            preferredHeight="33"
+            minWidth="90"
+            fontSize="60"
+            onClick="Global/recollectMemory"
+          >Recollect</Button>
+          <Button
+            colors="#70A8C4|#90C8E4|#4088A4|#D8F0FF"
+            fontStyle="Bold"
+            preferredHeight="33"
+            minWidth="90"
+            fontSize="60"
+            onClick="Global/reserveAndReorganizeMemory"
+          >Reserve</Button>
+          <Button
+            colors="#88B8E8|#A8D8FF|#5088C8|#E8F8FF"
+            fontStyle="Bold"
+            preferredHeight="33"
+            minWidth="90"
+            fontSize="60"
+            onClick="Global/wakeUpEverythingOnPlaymat"
+          >Wake Up</Button>
+          <Button
+            colors="#70A8C4|#90C8E4|#4088A4|#D8F0FF"
+            fontStyle="Bold"
+            preferredHeight="33"
+            minWidth="90"
+            fontSize="60"
+            onClick="Global/glimpseQuickAction"
+          >Glimpse 1</Button>
+          <Button
+            colors="#88B8E8|#A8D8FF|#5088C8|#E8F8FF"
+            fontStyle="Bold"
+            preferredHeight="33"
+            minWidth="90"
+            fontSize="60"
+            onClick="Global/banishOneMemoryCard"
+          >Banish 1 Random</Button>
+          <Button
+            colors="#70A8C4|#90C8E4|#4088A4|#D8F0FF"
+            fontStyle="Bold"
+            preferredHeight="33"
+            minWidth="90"
+            fontSize="60"
+            onClick="Global/revealRandomMemoryCard"
+          >Reveal 1</Button>
+          <Button
+            colors="#88B8E8|#A8D8FF|#5088C8|#E8F8FF"
+            fontStyle="Bold"
+            preferredHeight="33"
+            minWidth="90"
+            fontSize="60"
+            onClick="Global/millTopCard"
+          >Mill 1</Button>
+          <Button
+            colors="#70A8C4|#90C8E4|#4088A4|#D8F0FF"
+            fontStyle="Bold"
+            preferredHeight="33"
+            minWidth="90"
+            fontSize="60"
+            onClick="Global/clearPlaymat"
+            >Clear Mat</Button>
+          <Button
+            colors="#88B8E8|#A8D8FF|#5088C8|#E8F8FF"
+            fontStyle="Bold"
+            preferredHeight="33"
+            minWidth="90"
+            fontSize="45"
+            onClick="Global/trySideboardSnapshotForPlayer"
+          >Done Siding</Button>
+          <Button
+            colors="#70A8C4|#90C8E4|#4088A4|#D8F0FF"
+            fontStyle="Bold"
+            preferredHeight="33"
+            minWidth="90"
+            fontSize="50"
+            onClick="Global/resetToGameStart"
+          >GG Go Next</Button>
+       </GridLayout>
+  </Panel>
+
+</Panel>

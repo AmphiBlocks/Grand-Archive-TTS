@@ -1,0 +1,7 @@
+{
+  "save": "Grand-Archive-Fracturized.json",
+  "targets": [
+    { "name": "ga-fracturized", "item": "3430736587", "derive": null },
+    { "name": "ga-pantheon-4p", "item": "3429965513", "derive": "ga_derive_4p.py" }
+  ]
+}

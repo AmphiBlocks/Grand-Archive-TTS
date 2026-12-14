@@ -1,0 +1,72 @@
+<Defaults>
+    <Button class="Up" colors="#FFFFFF00|#00FF00|#0000FF|rgba(0.78,0.78,0.78,0.5)" />
+    <Button class="Down" colors="#FFFFFF00|#FF0000|#0000FF|rgba(0.78,0.78,0.78,0.5)" />
+    <Button class="Gather" colors="#FFFFFF80|#00FF00|#0000FF|rgba(0.78,0.78,0.78,0.5)" />
+    <Text fontSize="40" outline="#FFFFFF" outlineSize="2 2" fontStyle="Bold" />
+</Defaults>
+
+<Panel width="140" height="200" position="0 0 -12" scale="-1 -1 1">
+    <Button class="Gather" onClick="uiGather()"
+        width="95%" height="30" 
+        offsetXY="0 -1" pivot="0.5 1" rectAlignment="LowerCenter">
+        Gather
+    </Button>
+    <VerticalLayout offsetXY="0 8">
+        <HorizontalLayout>
+			<Panel>
+            	<Text id="Herb1">0</Text>
+			</Panel>
+			<Panel>
+            	<Text id="Herb2">0</Text>
+			</Panel>
+        </HorizontalLayout>
+        <HorizontalLayout>
+			<Panel>
+            	<Text id="Herb3">0</Text>
+			</Panel>
+			<Panel>
+            	<Text id="Herb4">0</Text>
+			</Panel>
+        </HorizontalLayout>
+        <HorizontalLayout>
+			<Panel>
+            	<Text id="Herb5">0</Text>
+			</Panel>
+			<Panel>
+            	<Text id="Herb6">0</Text>
+			</Panel>
+        </HorizontalLayout>
+    </VerticalLayout>
+    <VerticalLayout padding="4 4 0 0">
+        <HorizontalLayout>
+            <VerticalLayout>
+                <Button class="Up" onClick="uiAddHerb(1)">+</Button>
+                <Button class="Down" onClick="uiSubHerb(1)">-</Button>
+            </VerticalLayout>
+            <VerticalLayout>
+                <Button class="Up" onClick="uiAddHerb(2)">+</Button>
+                <Button class="Down" onClick="uiSubHerb(2)">-</Button>
+            </VerticalLayout>
+        </HorizontalLayout>
+        <HorizontalLayout>
+            <VerticalLayout>
+                <Button class="Up" onClick="uiAddHerb(3)">+</Button>
+                <Button class="Down" onClick="uiSubHerb(3)">-</Button>
+            </VerticalLayout>
+            <VerticalLayout>
+                <Button class="Up" onClick="uiAddHerb(4)">+</Button>
+                <Button class="Down" onClick="uiSubHerb(4)">-</Button>
+            </VerticalLayout>
+        </HorizontalLayout>
+        <HorizontalLayout>
+            <VerticalLayout>
+                <Button class="Up" onClick="uiAddHerb(5)">+</Button>
+                <Button class="Down" onClick="uiSubHerb(5)">-</Button>
+            </VerticalLayout>
+            <VerticalLayout>
+                <Button class="Up" onClick="uiAddHerb(6)">+</Button>
+                <Button class="Down" onClick="uiSubHerb(6)">-</Button>
+            </VerticalLayout>
+        </HorizontalLayout>
+    </VerticalLayout>
+</Panel>
