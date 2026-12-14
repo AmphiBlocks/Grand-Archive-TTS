@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Lua 5.2 (closest to TTS's MoonSharp)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lua5.2
+
+      - name: Packed save matches src/ (pack --check)
+        run: python tools/tts_pipeline.py check
+
+      - name: Lua syntax (luac -p)
+        run: python tools/lua_syntax_check.py --luac luac5.2
+
+      - name: Image lint
+        run: |
+          if [ -n "${{ github.base_ref }}" ]; then
+            python tools/lint_images.py --base "origin/${{ github.base_ref }}"
+          else
+            python tools/lint_images.py
+          fi

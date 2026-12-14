@@ -1,15 +1,14 @@
 # TTS Replay Notes (Agent)
 
-Use extracted scripts in `S:\Dev\TTS\aipipeline\workspaces\ga\scripts` for editing/inspection; avoid parsing the giant save JSON unless necessary.
+Use extracted scripts in `src/` (managed by `tools/tts_pipeline.py`) for editing/inspection; avoid parsing `Grand-Archive-Fracturized.json` unless necessary.
 
 Where replay events come from:
-- `scripts\global\LuaScript.lua`
+- `src/global/LuaScript.lua`
   - `ReplayNet.log(...)` batching/upload
   - `onLoadCard(...)` -> `CARD_LOADED`
   - `onUnloadCard(...)` -> `CARD_UNLOADED`
-- `scripts\objects\0034_7deec9_ga-load-menu\LuaScript.lua`
+- `src/objects/7deec9-ga-load-menu/LuaScript.lua`
   - Calls `Global.call("onLoadCardRemote", ...)` / `Global.call("onUnloadCardRemote", ...)`
 
-If you must patch the mod save:
-- Source of truth is `Grand-Archive-Fracturized.json` (`LuaScript` blocks).
-- Prefer regenerating/updating from extracted scripts to reduce risk.
+Workflow:
+- Edit scripts under `src/`, then run `python tools/tts_pipeline.py pack` and `python tools/tts_pipeline.py check` to update `Grand-Archive-Fracturized.json`.

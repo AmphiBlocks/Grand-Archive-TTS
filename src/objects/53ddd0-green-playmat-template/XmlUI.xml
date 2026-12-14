@@ -1,0 +1,94 @@
+<Panel
+  id="decklist_root"
+  width="380"
+  height="110"
+  position="0 0 -250"
+  rotation="0 0 180"
+  color="#1B1F2AFF"
+  cornerRadius="14"
+  padding="6 6 6 6"
+>
+  <!-- Outer accent border -->
+  <Panel
+    width="100%"
+    height="100%"
+    color="#C9B46A33"
+    cornerRadius="12"
+    padding="1 1 1 1"
+  >
+    <!-- Inner panel -->
+    <Panel
+      width="100%"
+      height="100%"
+      color="#232836FF"
+      cornerRadius="10"
+      padding="8 8 8 8"
+    >
+      <HorizontalLayout
+        width="100%"
+        height="100%"
+        spacing="10"
+        childAlignment="MiddleCenter"
+      >
+        <!-- LEFT IMAGE -->
+        <Image
+          id="import_icon"
+          image="https://steamusercontent-a.akamaihd.net/ugc/9902464666137959499/A660F96A631DC442A4A3F1C98BA9A3F49EFB8F4E/"
+          preserveAspect="true"
+          preferredWidth="64"
+          preferredHeight="64"
+          color="#FFFFFFFF"
+        />
+
+        <!-- RIGHT CONTENT -->
+        <VerticalLayout
+          width="100%"
+          height="100%"
+          spacing="8"
+          childAlignment="MiddleCenter"
+        >
+          <InputField
+            id="decklist_input"
+            preferredWidth="260"
+            minWidth="260"
+            minHeight="32"
+            maxHeight="32"
+            onEndEdit="setDecklistFromPlaymat"
+            placeholder="Deck URL (FanOfIn, Silvie, Shout, etc.)"
+            cornerRadius="8"
+            colors="#CCCCCC|#3E5F8C|#223754|#F0F6FF"
+          />
+
+          <HorizontalLayout>
+            <Button
+              id="import_deck"
+              colors="#2F7DBA|#4FA0E0|#236195|#EAF6FF"
+              fontStyle="Bold"
+              fontSize="18"
+              minHeight="34"
+              minWidth="200"
+              cornerRadius="10"
+              onClick="importDeckFromPlaymat"
+            >
+              Import Deck
+            </Button>
+
+            <Button
+              id="close_import"
+              colors="#A33A2E|#C44E40|#7A2A22|#FFE6E3"
+              fontStyle="Bold"
+              fontSize="18"
+              minHeight="34"
+              maxWidth="34"
+              cornerRadius="10"
+              onClick="closeImportViewPlaymat"
+            >
+              X
+            </Button>
+          </HorizontalLayout>
+
+        </VerticalLayout>
+      </HorizontalLayout>
+    </Panel>
+  </Panel>
+</Panel>

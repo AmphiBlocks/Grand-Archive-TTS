@@ -1,2 +1,32 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Text files are stored and checked out with LF on every OS (overrides core.autocrlf),
+# so patches and diffs apply cleanly. tools/tts_pipeline.py restores any CRLFs the save
+# JSON needs; src/ files are always LF.
+*.lua   text eol=lf
+*.xml   text eol=lf
+*.json  text eol=lf
+*.py    text eol=lf
+*.md    text eol=lf
+*.yml   text eol=lf
+*.txt   text eol=lf
+*.tsv   text eol=lf
+*.csv   text eol=lf
+*.html  text eol=lf
+.git*   text eol=lf
+*.js    text eol=lf
+*.cs    text eol=lf
+*.csproj text eol=lf
+*.ps1   text eol=lf
+
+*.jpg   binary
+*.jpeg  binary
+*.png   binary
+*.webp  binary
+*.pdn   binary
+*.pdf   binary
+*.pyc   binary
+*.dll   binary
+*.exe   binary
+*.bson  binary

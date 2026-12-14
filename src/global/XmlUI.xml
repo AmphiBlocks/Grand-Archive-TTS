@@ -1,0 +1,357 @@
+<!--
+Xml UI. See documentation:
+https://api.tabletopsimulator.com/ui/introUI/
+-->
+
+<Panel visibility="Red|Blue|Green|Purple|White">
+  <HorizontalLayout
+    id="menu_layout"
+    childAlignment="MiddleRight"
+    childForceExpandWidth="false"
+    rectAlignment="LowerRight"
+    height="40"
+    padding="0 80 0 10"
+    visibility="Black|Red|Blue|Green|Purple|Brown"
+  >
+    <Button
+      colors="#00FF00|#88FF88|#008800|#DDFFDD"
+      fontStyle="Bold"
+      minHeight="33"
+      minWidth="70"
+      onClick="toggleHelpersLayout"
+    >Quick Actions</Button>
+    <Button
+      colors="#00FF00|#88FF88|#008800|#DDFFDD"
+      fontStyle="Bold"
+      minHeight="33"
+      minWidth="70"
+      onClick="toggleImportLayout"
+    >Import Deck</Button>
+    <Button
+      colors="#00FFFF|#88FFFF|#008888|#DDFFFF"
+      fontStyle="Bold"
+      minHeight="33"
+      minWidth="33"
+      onClick="toggleOptionsLayout"
+    >☰</Button>
+  </HorizontalLayout>
+  <HorizontalLayout
+    id="tablehelp_layout"
+    childAlignment="MiddleRight"
+    childForceExpandWidth="false"
+    rectAlignment="LowerRight"
+    height="40"
+    padding="0 80 0 10"
+    visibility="White"
+  >
+    <Button
+      colors="#00FF00|#88FF88|#008800|#DDFFDD"
+      fontStyle="Bold"
+      minHeight="33"
+      minWidth="70"
+      onClick="showSitDownHelp"
+    >Table Help</Button>
+
+  </HorizontalLayout>
+
+  <VerticalLayout
+    id="options_layout"
+    childAlignment="LowerRight"
+    childForceExpandHeight="false"
+    childForceExpandWidth="false"
+    rectAlignment="LowerRight"
+    width="170"
+    padding="0 80 0 10"
+    visibility="Black"
+  >
+    <Button
+      colors="#FF0000|#FF8888|#880000|#FFDDDD"
+      fontStyle="Bold"
+      preferredHeight="33"
+      minWidth="33"
+      onClick="toggleOptionsLayout"
+    >✖</Button>
+    <Button
+      colors="#00FF00|#88FF88|#008800|#DDFFDD"
+      fontStyle="Bold"
+      preferredHeight="40"
+      minWidth="170"
+      onClick="toggleAnalytics"
+    >Toggle Analytics</Button>
+    <Button
+      colors="#00FF00|#88FF88|#008800|#DDFFDD"
+      fontStyle="Bold"
+      preferredHeight="40"
+      minWidth="170"
+      onClick="toggleBigMat"
+    >Toggle Big Mat</Button>
+    <Button
+      colors="#00FF00|#88FF88|#008800|#DDFFDD"
+      fontStyle="Bold"
+      preferredHeight="40"
+      minWidth="170"
+      onClick="togglePlayerCount"
+    >Toggle 2P / 4P</Button>
+  </VerticalLayout>
+
+  <HorizontalLayout
+    id="helpers_layout"
+    visibility="Black"
+    childAlignment="LowerRight"
+    childForceExpandWidth="false"
+    rectAlignment="LowerRight"
+    width="340"
+    padding="0 80 0 0"
+  >
+    <VerticalLayout
+      id="quick_quick_actions_help"
+      childAlignment="LowerRight"
+      childForceExpandHeight="false"
+      rectAlignment="LowerRight"
+      width="33"
+      padding="0 0 0 10"
+      visibility="Black"
+    >
+      <Button colors="#CCAA66|#EEDD99|#997744|#FFEEBB" preferredHeight="33" minWidth="90" onClick="veryCool">Hotkeys can be remapped in options</Button>
+      <Button colors="#70A8C4|#90C8E4|#4088A4|#D8F0FF" preferredHeight="33" minWidth="90" onClick="recollectMemory">Numpad 0 - Recollect</Button>
+      <Button colors="#88B8E8|#A8D8FF|#5088C8|#E8F8FF" preferredHeight="33" minWidth="90" onClick="reserveAndReorganizeMemory">Numpad 2 - Reserve</Button>
+      <Button colors="#70A8C4|#90C8E4|#4088A4|#D8F0FF" preferredHeight="33" minWidth="90" onClick="wakeUpEverythingOnPlaymat">Numpad 3 - Wake Up</Button>
+      <Button colors="#88B8E8|#A8D8FF|#5088C8|#E8F8FF" preferredHeight="33" minWidth="90" onClick="banishOneMemoryCard">Numpad 1 - Banish 1 Card</Button>
+      <Button colors="#70A8C4|#90C8E4|#4088A4|#D8F0FF" preferredHeight="33" minWidth="90" onClick="glimpseQuickAction">Numpad 5 - Glimpse 1 Card</Button>
+      <Button colors="#88B8E8|#A8D8FF|#5088C8|#E8F8FF" preferredHeight="33" minWidth="90" onClick="revealRandomMemoryCard">Numpad 4 - Reveal 1 Card</Button>
+      <Button colors="#70A8C4|#90C8E4|#4088A4|#D8F0FF" preferredHeight="33" minWidth="90" onClick="millTopCard">Numpad 6 - Mill 1 Card</Button>
+      <Button colors="#CCAA66|#EEDD99|#997744|#FFEEBB" preferredHeight="33" minWidth="90" onClick="debugDumpMaterialDeck">Debug Dump Mat</Button>
+      <Button colors="#88B8E8|#A8D8FF|#5088C8|#E8F8FF" preferredHeight="33" minWidth="90" onClick="resetCamera">Numpad 9 - Reset Cam</Button>
+      <Button colors="#70A8C4|#90C8E4|#4088A4|#D8F0FF" preferredHeight="33" minWidth="90" onClick="trySideboardSnapshotForPlayer">Done Sideboarding - Snapshot My Deck</Button>
+      <Button colors="#88B8E8|#A8D8FF|#5088C8|#E8F8FF" preferredHeight="33" minWidth="90" onClick="resetToGameStart">GG Go Next - Reset to Game Start</Button>
+    </VerticalLayout>
+
+    <VerticalLayout
+      id="quick_action_buttons_layout"
+      childAlignment="LowerRight"
+      childForceExpandHeight="false"
+      childForceExpandWidth="false"
+      rectAlignment="LowerRight"
+      preferredWidth="90"
+      padding="0 0 0 10"
+    >
+      <HorizontalLayout id="helpers_options_layout" childAlignment="LowerRight" childForceExpandHeight="false" childForceExpandWidth="false" rectAlignment="LowerRight" minWidth="90" height="33">
+        <Button colors="#CCAA66|#EEDD99|#997744|#FFEEBB" fontStyle="Bold" preferredHeight="33" minWidth="45" onClick="toggleQuickHelp">?</Button>
+        <Button colors="#DD6666|#FF9999|#AA4444|#FFBBBB" fontStyle="Bold" preferredHeight="33" minWidth="45" onClick="toggleHelpersLayout">✖</Button>
+      </HorizontalLayout>
+      <Button colors="#70A8C4|#90C8E4|#4088A4|#D8F0FF" fontStyle="Bold" preferredHeight="33" minWidth="90" onClick="recollectMemory">Recollect</Button>
+      <Button colors="#88B8E8|#A8D8FF|#5088C8|#E8F8FF" fontStyle="Bold" preferredHeight="33" minWidth="90" onClick="reserveAndReorganizeMemory">Reserve</Button>
+      <Button colors="#70A8C4|#90C8E4|#4088A4|#D8F0FF" fontStyle="Bold" preferredHeight="33" minWidth="90" onClick="wakeUpEverythingOnPlaymat">Wake Up</Button>
+      <Button colors="#88B8E8|#A8D8FF|#5088C8|#E8F8FF" fontStyle="Bold" preferredHeight="33" minWidth="90" onClick="banishOneMemoryCard">Banish 1</Button>
+      <Button colors="#70A8C4|#90C8E4|#4088A4|#D8F0FF" fontStyle="Bold" preferredHeight="33" minWidth="90" onClick="glimpseQuickAction">Glimpse 1</Button>
+      <Button colors="#88B8E8|#A8D8FF|#5088C8|#E8F8FF" fontStyle="Bold" preferredHeight="33" minWidth="90" onClick="revealRandomMemoryCard">Reveal 1</Button>
+      <Button colors="#70A8C4|#90C8E4|#4088A4|#D8F0FF" fontStyle="Bold" preferredHeight="33" minWidth="90" onClick="millTopCard">Mill 1</Button>
+      <Button colors="#CCAA66|#EEDD99|#997744|#FFEEBB" fontStyle="Bold" preferredHeight="33" minWidth="90" onClick="debugDumpMaterialDeck">Debug Dump Mat</Button>
+      <Button colors="#88B8E8|#A8D8FF|#5088C8|#E8F8FF" fontStyle="Bold" preferredHeight="33" minWidth="90" onClick="resetCamera">Reset Cam</Button>
+      <Button colors="#70A8C4|#90C8E4|#4088A4|#D8F0FF" fontStyle="Bold" preferredHeight="33" minWidth="90" onClick="doneSideboarding">Done Siding</Button>
+      <Button colors="#70A8C4|#90C8E4|#4088A4|#D8F0FF" fontStyle="Bold" preferredHeight="33" minWidth="90" onClick="deckDiffSpawn">Test Deckdiff</Button>
+      <Button colors="#88B8E8|#A8D8FF|#5088C8|#E8F8FF" fontStyle="Bold" preferredHeight="33" minWidth="90" onClick="resetToGameStart">GG Go Next</Button>
+    </VerticalLayout>
+  </HorizontalLayout>
+
+  <VerticalLayout
+    id="import_layout"
+    padding="0 80 0 100"
+    visibility="Black"
+    height="80"
+    rectAlignment="LowerRight"
+    childForceExpandHeight="false"
+  >
+  <HorizontalLayout
+    id="import_basic_layout"
+    childAlignment="LowerRight"
+    childForceExpandWidth="false"
+    rectAlignment="LowerRight"
+    height="40"
+    minHeight="36"
+    maxHeight="40"
+  >
+    <InputField
+      id="decklist_input"
+      minWidth="350"
+      preferredWidth="350"
+      resizeTextForBestFit="false"
+      onEndEdit="setDecklist"
+      placeholder="Deck URL (FanOfIn, Silvie, Shout, Fractalofin, etc.)"
+    />
+  </HorizontalLayout>
+    <HorizontalLayout
+      id="import_basic_layout"
+      childAlignment="LowerRight"
+      childForceExpandWidth="false"
+      rectAlignment="LowerRight"
+      height="40"
+      maxHeight="40"
+    >
+
+      <Button
+        id="import_deck"
+        colors="#00FF00|#88FF88|#008800|#DDFFDD"
+        fontStyle="Bold"
+        minHeight="33"
+        minWidth="120"
+        onClick="importDeck"
+      >Import Deck</Button>
+      <Button
+        id="import_deck_bag"
+        colors="#00FF00|#88FF88|#008800|#DDFFDD"
+        fontStyle="Bold"
+        minWidth="80"
+        onClick="importDeck"
+        minHeight="33"
+      >∞ Bags</Button>
+      <Button
+        colors="#00FFFF|#88FFFF|#008888|#DDFFFF"
+        minHeight="33"
+        minWidth="120"
+        fontStyle="Bold"
+        onClick="toggleMoreLayout"
+      >Sleeves ☰</Button>
+      <Button
+        colors="#FF0000|#FF8888|#880000|#FFDDDD"
+        minHeight="33"
+        minWidth="33"
+        onClick="toggleImportLayout"
+      >✖</Button>
+    </HorizontalLayout>
+  </VerticalLayout>
+
+</Panel>
+
+<Panel
+  id="fullscreen_import_container"
+  anchorMin="0 0"
+  anchorMax="1 1"
+  offsetX="0"
+  offsetY="0"
+  width="0"
+  height="0"
+  visibility="Pink"
+>
+  <Panel
+    id="import_sleeve_layout"
+    rectAlignment="LowerRight"
+    anchorMin="1 0"
+    anchorMax="1 0"
+    offsetX="-200"
+    offsetY="200"
+    width="1000"
+    height="800"
+    visibility="Black"
+  >
+    <VerticalLayout
+      padding="10 120 10 50"
+      childAlignment="LowerRight"
+      childForceExpandHeight="false"
+      childForceExpandWidth="false"
+    >
+      <Text padding = "0 400 100 100" offsetX="-200" fontSize="32" color="#FFFFFF">Preset Playmats</Text>
+
+      <GridLayout
+        cellSize="100 30"
+        spacing="5 5"
+        padding="0 20 0 0"
+        childAlignment="LowerRight"
+        childForceExpandHeight="false"
+        childForceExpandWidth="false"
+      >
+
+
+            <Button id="Black GA" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectPlaymat('Black L2P')">Black GA</Button>
+            <Button id="Arisanna" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectPlaymat('Arisanna')">Arisanna</Button>
+            <Button id="Diana" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectPlaymat('Diana')">Diana</Button>
+            <Button id="Tonoris" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectPlaymat('Tonoris')">Tonoris</Button>
+            <Button id="Liminal Guide" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectPlaymat('Liminal Guide')">Liminal Guide</Button>
+            <Button id="Tricastles" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectPlaymat('Lily')">Tricastles</Button>
+            <Button id="Tea Party" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectPlaymat('Harbinger')">Tea Party</Button>
+
+      </GridLayout>
+
+      <Text padding = "0 400 100 100" offsetX="-200" fontSize="32" color="#FFFFFF">Or Paste URL for Custom Playmat</Text>
+      <InputField
+        id="playmat_input"
+        minWidth="300"
+        preferredWidth="300"
+        onEndEdit="setPlaymatImage"
+        placeholder="Playmat URL (Optional)"
+        minHeight="33"
+      />
+
+      <Text offsetX="-200" fontSize="32" color="#FFFFFF"> </Text>
+      <Text offsetX="-200" fontSize="32" color="#FFFFFF">Preset Sleeves</Text>
+      <GridLayout
+        cellSize="100 30"
+        spacing="5 5"
+        padding="0 20 0 0"
+        childAlignment="LowerRight"
+        childForceExpandHeight="false"
+        childForceExpandWidth="false"
+      >
+            <Button id="Lorraine" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Lorraine')">Lorraine</Button>
+            <Button id="Rai" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Rai')">Rai</Button>
+            <Button id="Silvie" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Silvie')">Silvie</Button>
+            <Button id="Zander" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Zander')">Zander</Button>
+            <Button id="Allen" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Allen')">Allen</Button>
+            <Button id="Merlin" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Merlin')">Merlin</Button>
+            <Button id="Mordred" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Mordred')">Mordred</Button>
+            <Button id="Tristan" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Tristan')">Tristan</Button>
+            <Button id="Arisanna" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Arisanna')">Arisanna</Button>
+            <Button id="Diana" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Diana')">Diana</Button>
+            <Button id="Tonoris" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Tonoris')">Tonoris</Button>
+            <Button id="Nico" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Nico')">Nico</Button>
+            <Button id="Polkhawk" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Polkhawk')">Polkhawk</Button>
+            <Button id="Vanitas" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Vanitas')">Vanitas</Button>
+            <Button id="Jin" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Jin')">Jin</Button>
+            <Button id="Kongming" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Kongming')">Kongming</Button>
+            <Button id="Diao Chan" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Diao Chan')">Diao Chan</Button>
+            <Button id="Guo Jia" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Guo Jia')">Guo Jia</Button>
+            <Button id="Ciel" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Ciel')">Ciel</Button>
+            <Button id="Moonpiercer" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Moonpiercer')">Moonpiercer</Button>
+            <Button id="Worlds Blue" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Worlds Blue')">Worlds Blue</Button>
+            <Button id="Worlds Red" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Worlds Red')">Worlds Red</Button>
+            <Button id="Frostbind" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Frostbind')">Frostbind</Button>
+            <Button id="Dahlia" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Dahlia')">Dahlia</Button>
+            <Button id="Rose" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Rose')">Rose</Button>
+            <Button id="True Champ" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('True Champ')">True Champ</Button>
+            <Button id="Chess Club" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Chess Club')">Chess Club</Button>
+            <Button id="Maindeck" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Maindeck')">Maindeck</Button>
+            <Button id="Creative Shock" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Creative Shock')">Creative Shock</Button>
+            <Button id="Apex" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Apex')">Apex</Button>
+            <Button id="Grey Wolf" colors="#FFD700|#FFEA70|#AA8800|#FFF5C0" fontStyle="Bold" onClick="selectSleeve('Grey Wolf')">Grey Wolf</Button>
+
+      </GridLayout>
+      <Text padding = "0 400 100 100" offsetX="-200" fontSize="32" color="#FFFFFF">Or Paste URL for Custom Sleeves</Text>
+      <HorizontalLayout
+        childAlignment="MiddleRight"
+        childForceExpandHeight="false"
+        childForceExpandWidth="false"
+        rectAlignment="LowerRight"
+        padding="5 5 5 5"
+      >
+        <InputField
+          id="material_deck_sleeve_input"
+          minWidth="300"
+          preferredWidth="300"
+          onEndEdit="setMaterialDeckSleeve"
+          placeholder="Material Deck Sleeve URL (Optional)"
+          minHeight="33"
+        />
+        <InputField
+          id="sleeve_input"
+          minWidth="250"
+          preferredWidth="250"
+          resizeTextForBestFit="false"
+          onEndEdit="setSleeve"
+          placeholder="Main Deck Sleeve URL (Optional)"
+          minHeight="33"
+        />
+      </HorizontalLayout>
+      <Text offsetX="-200" fontSize="32" color="#FFFFFF"> </Text>
+    </VerticalLayout>
+  </Panel>
+</Panel>
