@@ -529,7 +529,7 @@
       "field": "LuaScript",
       "name": "Custom_Model",
       "nickname": "Flip it to Rip it",
-      "sha256": "096e2fcc923f637324d4907723dff3163d1cacf9c181ac1451ed213c1537aece"
+      "sha256": "888f3d7124222fd44c07f2c4651a50626cea3223ac387ba914b30bbbcb6e22ab"
     },
     {
       "file": "objects/6a65f0-dungeongui-de-replay-recorder/LuaScript.lua",
