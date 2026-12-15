@@ -1,4 +1,14 @@
 PACK_MODES = {
+  CBL = {
+    menu_name = "CBL",
+    collation_name = "CBL_9_CARD",
+    art_url = "https://raw.githubusercontent.com/AmphiBlocks/Grand-Archive-TTS/master/boosterpacks/CBL.png",
+  },
+  PRD = {
+    menu_name = "PRD",
+    collation_name = "PRD_12_CARD",
+    art_url = "https://raw.githubusercontent.com/AmphiBlocks/Grand-Archive-TTS/master/boosterpacks/PRD.png",
+  },
   PTM = {
     menu_name = "PTM",
     collation_name = "PHANTOM_MONARCHS_8_CARD",
@@ -66,7 +76,7 @@ PACK_MODES = {
   },
 }
 
-PACK_MODE_ORDER = { "PTM", "HVN", "MRC1E", "MRCALT", "DTR", "AMB1E", "AMBALT", "ALC", "ALCALT", "FTC", "DOA1E", "DOAALT", "AMBDP" }
+PACK_MODE_ORDER = { "CBL", "PRD", "PTM", "HVN", "MRC1E", "MRCALT", "DTR", "AMB1E", "AMBALT", "ALC", "ALCALT", "FTC", "DOA1E", "DOAALT", "AMBDP" }
 current_mode = "PTM"
 
 local function parseGMNotesSafe(raw)

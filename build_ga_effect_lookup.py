@@ -47,9 +47,38 @@ def lua_string(s: str) -> str:
     return f"\"{s}\""
 
 
-def lua_list(items):
-    items = items or []
-    return "{ " + ", ".join(lua_string(x) for x in items) + " }"
+def lua_value(val) -> str:
+    if val is None:
+        return "nil"
+    if isinstance(val, bool):
+        return "true" if val else "false"
+    if isinstance(val, (int, float)):
+        return str(val)
+    if isinstance(val, str):
+        return lua_string(val)
+    if isinstance(val, list):
+        return "{ " + ", ".join(lua_value(x) for x in val) + " }"
+    if isinstance(val, dict):
+        if not val:
+            return "{  }"
+        parts = [f"[{lua_string(str(k))}] = {lua_value(v)}" for k, v in sorted(val.items())]
+        return "{ " + ", ".join(parts) + " }"
+    return lua_string(str(val))
+
+
+def collect_set_codes(card: dict, orientation: dict = None) -> list:
+    codes = set()
+    if orientation:
+        ed = orientation.get("edition") or {}
+        prefix = ((ed.get("set") or {}).get("prefix") or "").strip()
+        if prefix:
+            codes.add(prefix)
+    for key in ("editions", "result_editions"):
+        for ed in (card.get(key) or []):
+            prefix = ((ed.get("set") or {}).get("prefix") or "").strip()
+            if prefix:
+                codes.add(prefix)
+    return sorted(codes)
 
 
 def coalesce(*values):
@@ -87,14 +116,27 @@ def _first_edition_uuid(card: dict) -> str:
     return ""
 
 
+def lua_list(items):
+    items = items or []
+    return "{ " + ", ".join(lua_string(x) for x in items) + " }"
+
+
 def is_token(card: dict) -> bool:
     types = card.get("types") or []
     return any(t == "TOKEN" for t in types)
 
 
+def is_song(card: dict) -> bool:
+    types = card.get("types") or []
+    subtypes = card.get("subtypes") or []
+    return any(t in ("SONG", "UNLOCKABLE") for t in types) or any(st == "SONG" for st in subtypes)
+
+
 def home_deck_for(card: dict) -> str:
     if is_token(card):
         return "none"
+    if is_song(card):
+        return "song"
     cost = card.get("cost") or {}
     cost_type = (cost.get("type") or "").lower()
     if cost_type == "memory":
@@ -113,6 +155,8 @@ def extract_records(card: dict):
     home_deck = home_deck_for(card)
     types = card.get("types") or []
     subtypes = card.get("subtypes") or []
+    legality = card.get("legality") or {}
+    set_codes = collect_set_codes(card)
     records.append(
         {
             "name": front_name,
@@ -122,6 +166,8 @@ def extract_records(card: dict):
             "home_deck": home_deck,
             "types": types,
             "subtypes": subtypes,
+            "legality": legality,
+            "set_codes": set_codes,
         }
     )
 
@@ -146,8 +192,10 @@ def extract_records(card: dict):
                     "effect_raw": text.strip(),
                     "uuid": pick_uuid(card, o),
                     "home_deck": home_deck,
-                    "types": types,
-                    "subtypes": subtypes,
+                    "types": o.get("types") or types,
+                    "subtypes": o.get("subtypes") or subtypes,
+                    "legality": o.get("legality") or legality,
+                    "set_codes": collect_set_codes(card, o) or set_codes,
                 }
             )
 
@@ -185,6 +233,10 @@ def prefer_entry(existing: dict, incoming: dict) -> dict:
         return incoming
     if not existing.get("subtypes") and incoming.get("subtypes"):
         return incoming
+    if not existing.get("legality") and incoming.get("legality"):
+        return incoming
+    if not existing.get("set_codes") and incoming.get("set_codes"):
+        return incoming
     return existing
 
 
@@ -220,6 +272,8 @@ def main():
                 "home_deck": r.get("home_deck") or "none",
                 "types": r.get("types") or [],
                 "subtypes": r.get("subtypes") or [],
+                "legality": r.get("legality") or {},
+                "set_codes": r.get("set_codes") or [],
             }
             lookup[slug] = prefer_entry(lookup.get(slug), entry)
 
@@ -241,6 +295,8 @@ def main():
                     "home_deck": r.get("home_deck") or "none",
                     "types": r.get("types") or [],
                     "subtypes": r.get("subtypes") or [],
+                    "legality": r.get("legality") or {},
+                    "set_codes": r.get("set_codes") or [],
                 }
                 lookup[slug] = prefer_entry(lookup.get(slug), entry)
         print(f"Fetched page {page}/{total_pages} (rows so far: {len(lookup)})")
@@ -257,9 +313,11 @@ def main():
         home_deck = lua_string(entry.get("home_deck"))
         types = lua_list(entry.get("types"))
         subtypes = lua_list(entry.get("subtypes"))
+        legality = lua_value(entry.get("legality") or {})
+        set_codes = lua_list(entry.get("set_codes"))
         effect = lua_long_bracket(entry.get("effect"))
         lines.append(
-            f'  ["{slug}"] = {{ ["name"] = {name}, ["default-uuid"] = {uuid}, ["home_deck"] = {home_deck}, ["types"] = {types}, ["subtypes"] = {subtypes}, ["effect"] = {effect} }},'
+            f'  ["{slug}"] = {{ ["name"] = {name}, ["default-uuid"] = {uuid}, ["home_deck"] = {home_deck}, ["types"] = {types}, ["subtypes"] = {subtypes}, ["legality"] = {legality}, ["set_codes"] = {set_codes}, ["effect"] = {effect} }},'
         )
 
     lines.append("}")

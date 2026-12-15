@@ -28,7 +28,7 @@ ui_playmat_image_state = {}
 local enableAnalytics = true
 local analyticsSessionID = 0
 local version = "1.182"
-local playformat = "DTRW2" -- needs to be updated when proxia cards are changed, or when spoilers turn to index cards
+local playformat = "CBLW1" -- needs to be updated when proxia cards are changed, or when spoilers turn to index cards
 
 local analyticsURL = "https://script.google.com/macros/s/AKfycbxoAvWye7SAYJUgT-N2Ybklwzalu8KMJJSwlcHXuB3VWyEu0V-xwiUNOLPADdnScCEU5w/exec"
 
@@ -1763,7 +1763,7 @@ function getDeck(name, cards, player)
                   uuid = frontSideuuid,
                   image = frontSide.image,
                   owner = player.color,
-                  ["home-deck"] = entry and entry["home-deck"] or name,
+                  ["home-deck"] = entry and (entry["home_deck"] or entry["home-deck"]) or name,
                   types = entry and entry["types"] or nil,
                   subtypes = entry and entry["subtypes"] or nil,
                 })
@@ -1782,7 +1782,7 @@ function getDeck(name, cards, player)
                   uuid = backSideuuid,
                   image = backSide.image,
                   owner = player.color,
-                  ["home-deck"] = entry and entry["home-deck"] or name,
+                  ["home-deck"] = entry and (entry["home_deck"] or entry["home-deck"]) or name,
                   types = entry and entry["types"] or nil,
                   subtypes = entry and entry["subtypes"] or nil,
                 })
@@ -1856,7 +1856,7 @@ function getDeck(name, cards, player)
                   uuid = uuid,
                   image = card.image,
                   owner = player.color,
-                  ["home-deck"] = name == "song" and name or (entry and entry["home-deck"] or name),
+                  ["home-deck"] = name == "song" and name or (entry and (entry["home_deck"] or entry["home-deck"]) or name),
                   types = entry and entry["types"] or nil,
                   subtypes = entry and entry["subtypes"] or nil,
                 })
@@ -3188,8 +3188,8 @@ local function resolveSnapshotHomeDeck(card, zoneName)
 
   if GA_EffectLibrary and GA_EffectLibrary.call then
     local entry = GA_EffectLibrary.call("getEntry", { slug = slugify(card.name), orientation = "front" })
-    if entry and entry["home-deck"] then
-      return entry["home-deck"]
+    if entry and (entry["home_deck"] or entry["home-deck"]) then
+      return entry["home_deck"] or entry["home-deck"]
     end
   end
   return zoneName
@@ -5071,7 +5071,7 @@ function Replay_FinalizeFromWidget()
   end
 end
 
-GA_DEFAULT_BOOSTER_COLLATION = "PHANTOM_MONARCHS_8_CARD"
+GA_DEFAULT_BOOSTER_COLLATION = "CBL_9_CARD"
 GA_UUIDIndex = GA_UUIDIndex or nil
 
 local function buildGAUUIDIndex()
