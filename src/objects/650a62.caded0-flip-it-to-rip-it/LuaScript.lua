@@ -2,14 +2,12 @@ PACK_MODES = {
   CBL = {
     menu_name = "CBL",
     collation_name = "CBL_9_CARD",
-    -- Placeholder: PTM pack art until CBL booster pack art is added to boosterpacks/ and uploaded to Steam UGC
-    art_url = "https://steamusercontent-a.akamaihd.net/ugc/12077178895808964041/AD104E8BD1C5BD81D9159A08D0739842382C3C4B/",
+    art_url = "https://raw.githubusercontent.com/AmphiBlocks/Grand-Archive-TTS/master/boosterpacks/CBL.png",
   },
   PRD = {
     menu_name = "PRD",
     collation_name = "PRD_12_CARD",
-    -- Placeholder: PTM pack art until PRD booster pack art is added to boosterpacks/ and uploaded to Steam UGC
-    art_url = "https://steamusercontent-a.akamaihd.net/ugc/12077178895808964041/AD104E8BD1C5BD81D9159A08D0739842382C3C4B/",
+    art_url = "https://raw.githubusercontent.com/AmphiBlocks/Grand-Archive-TTS/master/boosterpacks/PRD.png",
   },
   PTM = {
     menu_name = "PTM",
