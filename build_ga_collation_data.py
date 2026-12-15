@@ -9,6 +9,22 @@ API_DEFAULT = "https://api.gatcg.com/cards/search"
 
 STANDARD_COLLATIONS = [
     {
+        "id": "CBL",
+        "collation_name": "CBL_9_CARD",
+        "set_names": [".asphodel/cantabile", ".asphodel/cantabile First Edition"],
+        "first_edition_prefix_fallback": "CBL 1st",
+        "uncommon_slots": 2,
+        "common_slots": 4,
+    },
+    {
+        "id": "PRD",
+        "collation_name": "PRD_12_CARD",
+        "set_names": [".asphodel/paradise", ".asphodel/paradise First Edition"],
+        "first_edition_prefix_fallback": "PRD 1st",
+        "uncommon_slots": 3,
+        "common_slots": 6,
+    },
+    {
         "id": "PHANTOM_MONARCHS",
         "collation_name": "PHANTOM_MONARCHS_8_CARD",
         "set_names": ["Phantom Monarchs", "Phantom Monarchs First Edition"],

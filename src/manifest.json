@@ -7,7 +7,7 @@
       "file": "global/LuaScript.lua",
       "guid_path": [],
       "field": "LuaScript",
-      "sha256": "82211e5d251816feff80de701763620db386a4947ec3c8c4b636aca6a3633214"
+      "sha256": "7238b52f6bcf52df4df2427d71e31fc9d55605546b53a9b34f88b12d54dc9a82"
     },
     {
       "file": "global/XmlUI.xml",
@@ -339,8 +339,7 @@
       "field": "LuaScript",
       "name": "PiecePack_Arms",
       "nickname": "GA_EffectLibrary",
-      "sha256": "63b8cb2d5de2c7a1a3d08a4f9f21168fd87aacdf813978f672043598e914366d",
-      "crlf": "all"
+      "sha256": "42c9eef745af490dc1e32a0e5ab431488e3e115f22ccced6bed84d24c5646dc2"
     },
     {
       "file": "objects/7deec9-ga-load-menu/LuaScript.lua",
@@ -519,8 +518,7 @@
       "field": "LuaScript",
       "name": "PiecePack_Arms",
       "nickname": "GA_CollationLibrary",
-      "sha256": "76977d10067f162c6e5bd1d8716032a1b9139c55785e1836f11f8770007f3d85",
-      "crlf": "all"
+      "sha256": "4b3b9ef5378e81ff7720bfad4abed911d0cb4bcd073cfed989bcd2355e1dcdb0"
     },
     {
       "file": "objects/650a62.caded0-flip-it-to-rip-it/LuaScript.lua",
@@ -531,7 +529,7 @@
       "field": "LuaScript",
       "name": "Custom_Model",
       "nickname": "Flip it to Rip it",
-      "sha256": "e2ca005cf51379ba5dbe2bcd0986d38f0174ae1e27e4a67414c4402de3592411"
+      "sha256": "096e2fcc923f637324d4907723dff3163d1cacf9c181ac1451ed213c1537aece"
     },
     {
       "file": "objects/6a65f0-dungeongui-de-replay-recorder/LuaScript.lua",

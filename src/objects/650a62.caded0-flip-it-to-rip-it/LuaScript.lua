@@ -1,4 +1,16 @@
 PACK_MODES = {
+  CBL = {
+    menu_name = "CBL",
+    collation_name = "CBL_9_CARD",
+    -- Placeholder: PTM pack art until CBL booster pack art is added to boosterpacks/ and uploaded to Steam UGC
+    art_url = "https://steamusercontent-a.akamaihd.net/ugc/12077178895808964041/AD104E8BD1C5BD81D9159A08D0739842382C3C4B/",
+  },
+  PRD = {
+    menu_name = "PRD",
+    collation_name = "PRD_12_CARD",
+    -- Placeholder: PTM pack art until PRD booster pack art is added to boosterpacks/ and uploaded to Steam UGC
+    art_url = "https://steamusercontent-a.akamaihd.net/ugc/12077178895808964041/AD104E8BD1C5BD81D9159A08D0739842382C3C4B/",
+  },
   PTM = {
     menu_name = "PTM",
     collation_name = "PHANTOM_MONARCHS_8_CARD",
@@ -66,7 +78,7 @@ PACK_MODES = {
   },
 }
 
-PACK_MODE_ORDER = { "PTM", "HVN", "MRC1E", "MRCALT", "DTR", "AMB1E", "AMBALT", "ALC", "ALCALT", "FTC", "DOA1E", "DOAALT", "AMBDP" }
+PACK_MODE_ORDER = { "CBL", "PRD", "PTM", "HVN", "MRC1E", "MRCALT", "DTR", "AMB1E", "AMBALT", "ALC", "ALCALT", "FTC", "DOA1E", "DOAALT", "AMBDP" }
 current_mode = "PTM"
 
 local function parseGMNotesSafe(raw)
