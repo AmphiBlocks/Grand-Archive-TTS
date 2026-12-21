@@ -7,7 +7,7 @@
       "file": "global/LuaScript.lua",
       "guid_path": [],
       "field": "LuaScript",
-      "sha256": "05353672c043b926e1c3202c4289e941c2bdac85fd58598037c59b3cae4ea738"
+      "sha256": "2815c84c4ccc7cfdc230233440d84fd9f63fd7205c8b947b9934627364396940"
     },
     {
       "file": "global/XmlUI.xml",

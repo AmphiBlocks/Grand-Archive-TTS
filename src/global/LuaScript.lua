@@ -51,6 +51,7 @@ local function slugify(name)
 end
 
 function sendAnalytics(eventName, player, extra)
+  if not enableAnalytics then return end
   if version=="dev" then return end
   local sid = player and player.steam_id or ""
   -- anonymize the player's steam id
