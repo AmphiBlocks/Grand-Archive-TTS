@@ -122,7 +122,6 @@ https://api.tabletopsimulator.com/ui/introUI/
       <Button colors="#70A8C4|#90C8E4|#4088A4|#D8F0FF" preferredHeight="33" minWidth="90" onClick="millTopCard">Numpad 6 - Mill 1 Card</Button>
       <Button colors="#CCAA66|#EEDD99|#997744|#FFEEBB" preferredHeight="33" minWidth="90" onClick="debugDumpMaterialDeck">Debug Dump Mat</Button>
       <Button colors="#88B8E8|#A8D8FF|#5088C8|#E8F8FF" preferredHeight="33" minWidth="90" onClick="resetCamera">Numpad 9 - Reset Cam</Button>
-      <Button colors="#70A8C4|#90C8E4|#4088A4|#D8F0FF" preferredHeight="33" minWidth="90" onClick="trySideboardSnapshotForPlayer">Done Sideboarding - Snapshot My Deck</Button>
       <Button colors="#88B8E8|#A8D8FF|#5088C8|#E8F8FF" preferredHeight="33" minWidth="90" onClick="resetToGameStart">GG Go Next - Reset to Game Start</Button>
     </VerticalLayout>
 
@@ -148,7 +147,6 @@ https://api.tabletopsimulator.com/ui/introUI/
       <Button colors="#70A8C4|#90C8E4|#4088A4|#D8F0FF" fontStyle="Bold" preferredHeight="33" minWidth="90" onClick="millTopCard">Mill 1</Button>
       <Button colors="#CCAA66|#EEDD99|#997744|#FFEEBB" fontStyle="Bold" preferredHeight="33" minWidth="90" onClick="debugDumpMaterialDeck">Debug Dump Mat</Button>
       <Button colors="#88B8E8|#A8D8FF|#5088C8|#E8F8FF" fontStyle="Bold" preferredHeight="33" minWidth="90" onClick="resetCamera">Reset Cam</Button>
-      <Button colors="#70A8C4|#90C8E4|#4088A4|#D8F0FF" fontStyle="Bold" preferredHeight="33" minWidth="90" onClick="doneSideboarding">Done Siding</Button>
       <Button colors="#70A8C4|#90C8E4|#4088A4|#D8F0FF" fontStyle="Bold" preferredHeight="33" minWidth="90" onClick="deckDiffSpawn">Test Deckdiff</Button>
       <Button colors="#88B8E8|#A8D8FF|#5088C8|#E8F8FF" fontStyle="Bold" preferredHeight="33" minWidth="90" onClick="resetToGameStart">GG Go Next</Button>
     </VerticalLayout>

@@ -7,13 +7,13 @@
       "file": "global/LuaScript.lua",
       "guid_path": [],
       "field": "LuaScript",
-      "sha256": "4690626ff82de6c222441cdc47e9fc333bce36676f1464c0fc2dbdf29c00adf8"
+      "sha256": "05353672c043b926e1c3202c4289e941c2bdac85fd58598037c59b3cae4ea738"
     },
     {
       "file": "global/XmlUI.xml",
       "guid_path": [],
       "field": "XmlUI",
-      "sha256": "ed15fc71cfb13e02cf342750db4cf66fe996bdc2730eb4057204a7cbdcd20884"
+      "sha256": "57bd89816e6891f74bbe2c3e1a42f5394d8552779fb4cac5992d7e9f880b3381"
     },
     {
       "file": "objects/35894d-red-playmat-template/LuaScript.lua",
@@ -66,7 +66,7 @@
       "field": "LuaScript",
       "name": "Die_6_Rounded",
       "nickname": "",
-      "sha256": "5be1bc47a3b4e6d161a22fb51ea56f0b6939985b797be616cf2d1b80609de5da"
+      "sha256": "0f77af190fc9aa6b353746914ae7182e22030712a4df4cc2775ac88391aef01d"
     },
     {
       "file": "objects/53ddd0-green-playmat-template/LuaScript.lua",
@@ -117,7 +117,7 @@
       "field": "LuaScript",
       "name": "Die_6_Rounded",
       "nickname": "",
-      "sha256": "5be1bc47a3b4e6d161a22fb51ea56f0b6939985b797be616cf2d1b80609de5da"
+      "sha256": "0f77af190fc9aa6b353746914ae7182e22030712a4df4cc2775ac88391aef01d"
     },
     {
       "file": "objects/9231d7.9b4aa3-die-20/LuaScript.lua",
@@ -128,7 +128,7 @@
       "field": "LuaScript",
       "name": "Die_20",
       "nickname": "",
-      "sha256": "5be1bc47a3b4e6d161a22fb51ea56f0b6939985b797be616cf2d1b80609de5da"
+      "sha256": "0f77af190fc9aa6b353746914ae7182e22030712a4df4cc2775ac88391aef01d"
     },
     {
       "file": "objects/21d3f1.3afac9-quick-actions-panel/LuaScript.lua",
@@ -162,8 +162,7 @@
       "field": "LuaScript",
       "name": "CardCustom",
       "nickname": "Fracturized Token",
-      "sha256": "0ff983556b091339fdf7b97f10f7825ae1dafd242699e3a17c6fec423c795506",
-      "crlf": "all"
+      "sha256": "46f5881fa693afd949095e8f113771ab0bac8f9e08aaef25a6caf0c075686619"
     },
     {
       "file": "objects/0e628b.df7c50-custom-tile/LuaScript.lua",
@@ -329,7 +328,7 @@
       "field": "LuaScript",
       "name": "go_game_piece_black",
       "nickname": "",
-      "sha256": "68fb5b1c851a3996c787b064a5b134b1e6581983f165e560db439893734b6517"
+      "sha256": "7a16eae58043d949450042ac44518b9d08832008b7d6a2ab384de2833248bd7f"
     },
     {
       "file": "objects/c2d323-ga-effectlibrary/LuaScript.lua",
@@ -349,7 +348,7 @@
       "field": "LuaScript",
       "name": "PiecePack_Moons",
       "nickname": "GA Load Menu",
-      "sha256": "2edaece30c4f08ff1a6068c6b3b910a1e9f1fefdbce6de0d1d2c5557c7bd5d77"
+      "sha256": "350e9eb334d162bcd0b1eb3abdd4104a0983010762f5453a59b8b6e1130d00a9"
     },
     {
       "file": "objects/f0607e-blue-playmat-template/LuaScript.lua",
@@ -380,21 +379,7 @@
       "field": "LuaScript",
       "name": "Custom_Model",
       "nickname": "Red Champion Damage",
-      "sha256": "dd4716608bc156227004a2e65e0f823603e87270fcd65ecacb71478706722115",
-      "crlf": [
-        [
-          0,
-          5
-        ],
-        [
-          35,
-          71
-        ],
-        [
-          113,
-          154
-        ]
-      ]
+      "sha256": "e98daede7c925032897bcaf0d5f10489261af81c106a7c56f3ec06340a396cdd"
     },
     {
       "file": "objects/e72fa8-blue-champion-damage/LuaScript.lua",
@@ -404,21 +389,7 @@
       "field": "LuaScript",
       "name": "Custom_Model",
       "nickname": "Blue Champion Damage",
-      "sha256": "dd4716608bc156227004a2e65e0f823603e87270fcd65ecacb71478706722115",
-      "crlf": [
-        [
-          0,
-          5
-        ],
-        [
-          35,
-          71
-        ],
-        [
-          113,
-          154
-        ]
-      ]
+      "sha256": "e98daede7c925032897bcaf0d5f10489261af81c106a7c56f3ec06340a396cdd"
     },
     {
       "file": "objects/4c7d29-green-champion-damage/LuaScript.lua",
@@ -428,21 +399,7 @@
       "field": "LuaScript",
       "name": "Custom_Model",
       "nickname": "Green Champion Damage",
-      "sha256": "dd4716608bc156227004a2e65e0f823603e87270fcd65ecacb71478706722115",
-      "crlf": [
-        [
-          0,
-          5
-        ],
-        [
-          35,
-          71
-        ],
-        [
-          113,
-          154
-        ]
-      ]
+      "sha256": "e98daede7c925032897bcaf0d5f10489261af81c106a7c56f3ec06340a396cdd"
     },
     {
       "file": "objects/8d42db-purple-champion-damage/LuaScript.lua",
@@ -452,21 +409,7 @@
       "field": "LuaScript",
       "name": "Custom_Model",
       "nickname": "Purple Champion Damage",
-      "sha256": "dd4716608bc156227004a2e65e0f823603e87270fcd65ecacb71478706722115",
-      "crlf": [
-        [
-          0,
-          5
-        ],
-        [
-          35,
-          71
-        ],
-        [
-          113,
-          154
-        ]
-      ]
+      "sha256": "e98daede7c925032897bcaf0d5f10489261af81c106a7c56f3ec06340a396cdd"
     },
     {
       "file": "objects/3afac9-quick-actions-panel/LuaScript.lua",
@@ -530,17 +473,6 @@
       "name": "Custom_Model",
       "nickname": "Flip it to Rip it",
       "sha256": "888f3d7124222fd44c07f2c4651a50626cea3223ac387ba914b30bbbcb6e22ab"
-    },
-    {
-      "file": "objects/6a65f0-dungeongui-de-replay-recorder/LuaScript.lua",
-      "guid_path": [
-        "6a65f0"
-      ],
-      "field": "LuaScript",
-      "name": "Custom_Model",
-      "nickname": "DungeonGUI.de Replay Recorder",
-      "sha256": "25146133507da9311314be7b81704c41dec1fa14a6956938f3d78a8079ed2236",
-      "crlf": "all"
     },
     {
       "file": "objects/d4a332-red-playmat-overlay/LuaScript.lua",

@@ -133,13 +133,6 @@ function setValue(newVal, player_color)
     val = newVal
     rebuildUI()
     updateSave()
-
-    local nameColor = self.getName():match("^(%S+)")
-
-    Global.call("onAdjustChampionDamageRemote", {
-        player_color = nameColor,
-        new_score = val
-    })
 end
 
 -- ---------- UTIL ----------

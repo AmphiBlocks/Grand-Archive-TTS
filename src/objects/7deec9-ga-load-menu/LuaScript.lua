@@ -481,12 +481,6 @@ function equip_to_overlapped_card(obj, player_color, alt_click)
     enc.objSetPropData { obj = target, propID = prop_id, data = data }
     enc.rebuildButtons { obj = target }
 
-    Global.call("onLoadCardRemote", {
-        unit_object = target,
-        gear_object = obj,
-        player_color = player_color,
-    })
-
     local targetName = getLookupName(target)
     if targetName == "" then
       targetName = (target.getName and target.getName()) or "card"
@@ -521,15 +515,6 @@ function unequip_all(obj, ply)
 			new.setVelocity({0,0,0})
 			new.setAngularVelocity({0,0,0})
 			new.locked = false
-
-			if ply then
-				Global.call("onUnloadCardRemote", {
-					unit_object = obj,
-					gear_object = new,
-					player_color = ply,
-				})
-			end
-
 	end
 
 	enc.objSetPropData { obj = obj, propID = prop_id, data = { ga_cards_loaded={} } }
@@ -570,12 +555,6 @@ local function unequip_single_from_host_slot(host, slot, player_color)
 	slotData.slots[slot] = false
 	enc.objSetPropData { obj = host, propID = prop_id, data = data }
 	enc.rebuildButtons { obj = host }
-
-	Global.call("onUnloadCardRemote", {
-		unit_object = host,
-		gear_object = released,
-		player_color = player_color,
-	})
 end
 
 for i = 1, MAX_ALA_CARTE_SLOTS do

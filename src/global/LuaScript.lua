@@ -4,13 +4,12 @@
 --
 -- Section map:
 -- 1) Core constants + utility primitives
--- 2) ReplayNet transport/state
--- 3) Global lifecycle + UI/setup helpers
--- 4) Deck import/spawn and replay bridges
--- 5) Memory/banish mechanics
--- 6) Deck/zone lookup + container transitions + snapshots/reset
--- 7) TTS event handlers and replay event taps
--- 8) Chat/spawn/tutor/booster command flows
+-- 2) Global lifecycle + UI/setup helpers
+-- 3) Deck import/spawn flows
+-- 4) Memory/banish mechanics
+-- 5) Deck/zone lookup + container transitions + snapshots/reset
+-- 6) TTS event handlers
+-- 7) Chat/spawn/tutor/booster command flows
 -- =====================================================================
 
 -- Constants
@@ -86,196 +85,11 @@ function sendAnalytics(eventName, player, extra)
   )
 end
 
--- ============================================================
--- ReplayNet.lua (client-side replay batching + upload for TTS)
--- ============================================================
--- Design goals:
--- - Batch events in memory, POST them to your Next.js endpoints
--- - First POST includes REPLAY_START and returns { matchId, token }
--- - Subsequent POSTs include { matchId, token }
--- - Finalize endpoint returns a human code (shareable)
--- - Verbose debug prints (since no notebook storage anymore)
---
--- NOTE: Your server endpoints may not exactly match this yet.
---       This client is structured so you can tweak payload/URLs in one place.
--- ============================================================
-
-replay_log_enabled = false
-
-REPLAY_STATE = 1
--- 0 Offline (finalized)
--- 1 Recording
--- 2 Attract
-
-function GetReplayState()
-  if replay_log_enabled then
-    return REPLAY_STATE
-  end
-  return nil
-end
-replay_debug_level = replay_debug_level or 0
--- 0 = off
--- 1 = event confirmation (event types/seq only)
--- 2 = transaction confirmation (HTTP/flush flow)
--- 3 = inspect specific event payloads
-replay_debug_event_filter = replay_debug_event_filter or {}
-replay_debug_inspect_all_events = replay_debug_inspect_all_events or false
-
-REPLAYNET_HOST_MODE = REPLAYNET_HOST_MODE or "prod" -- "prod" | "local"
-REPLAYNET_BASE_URL_OVERRIDE = REPLAYNET_BASE_URL_OVERRIDE or nil
-DG_URL = "https://dungeongui.de"
-
-local function getReplayNetBaseUrl()
-  if REPLAYNET_BASE_URL_OVERRIDE and REPLAYNET_BASE_URL_OVERRIDE ~= "" then
-    return REPLAYNET_BASE_URL_OVERRIDE
-  end
-  if REPLAYNET_HOST_MODE == "local" then
-    return "http://localhost:3001"
-  end
-  return "https://dungeongui.de"
-end
-
-ReplayNet = {
-  -- ---- config ----
-  baseUrl = getReplayNetBaseUrl(),
-  startPath = "/api/replay/start",      -- POST -> { matchId, token }
-  eventsPath = "/api/replay/events",    -- POST -> { ok=true }
-  finalizePath = "/api/replay/finalize",-- POST -> { code="ABCD-1234" }
-
-  -- ---- batching ----
-  seq = 0,
-  queue = {},
-  flushScheduled = false,
-  flushInFlight = false,
-
-  maxBatchSize = 180,     -- client-side flush threshold (keep headroom under server limit)
-  serverMaxBatchSize = 200, -- hard API limit enforced by replay events route
-  flushDelaySec = 2.0,  -- debounce flush a bit to group bursts
-
-  -- ---- replay identity ----
-  matchId = nil,
-  token = nil,
-  finalized = false,
-
-  -- ---- time ----
-  startTime = os.clock(),
-}
-
-local function replayDebugAtLeast(level)
-  return replay_debug_level >= level
-end
-
-local function shouldInspectReplayEvent(eventType)
-  if replay_debug_inspect_all_events then return true end
-  if type(replay_debug_event_filter) == "string" and replay_debug_event_filter ~= "" then
-    return replay_debug_event_filter == eventType
-  end
-  if type(replay_debug_event_filter) == "table" then
-    return replay_debug_event_filter[eventType] == true
-  end
-  return false
-end
-
-local function dbgLevel(level, ...)
-  if not replayDebugAtLeast(level) then return end
-
-  local tab = getOrCreateErrorTab()
-  local timestamp = os.date("%H:%M:%S")
-
-  local parts = {}
-  for i = 1, select("#", ...) do
-    parts[i] = tostring(select(i, ...))
-  end
-
-  local line = "[" .. timestamp .. "] " .. table.concat(parts, " ")
-
-  if tab.body ~= "" then
-    tab.body = tab.body .. "\n" .. line
-  else
-    tab.body = line
-  end
-
-  editNotebookTab(tab)
-  print("Debug:", ...)
-end
-
-local function dbg(...)
-  dbgLevel(2, ...)
-end
-
-local function dbgEvent(...)
-  dbgLevel(1, ...)
-end
-
-local function dbgInspect(...)
-  dbgLevel(3, ...)
-end
-
-
-function getOrCreateErrorTab()
-  local tabs = getNotebookTabs()
-
-  for _, t in ipairs(tabs) do
-    if t.title == "Replay Errors" then
-      return t
-    end
-  end
-
-  local tab = {
-    title = "Replay Errors",
-    body = "",
-    color = "Red"
-  }
-
-  addNotebookTab(tab)
-  return tab
-end
-
-function err(msg)
-  local tab = getOrCreateErrorTab()
-
-  local timestamp = os.date("%H:%M:%S")
-  local line = "[" .. timestamp .. "] " .. tostring(msg)
-
-  if tab.body ~= "" then
-    tab.body = tab.body .. "\n" .. line
-  else
-    tab.body = line
-  end
-
-  editNotebookTab(tab)
-
-  print("ERROR:", msg)
-end
-
-
-
-local function nowMs()
-  return math.floor((os.clock() - ReplayNet.startTime) * 1000)
-end
-
-local function urlJoin(base, path)
-  if string.sub(base, -1) == "/" then base = string.sub(base, 1, -2) end
-  if string.sub(path, 1, 1) ~= "/" then path = "/" .. path end
-  return base .. path
-end
-
 local function trimSpaces(str)
     if str == nil then
       return ""
     end
     return str:gsub("^%s+", ""):gsub("%s+$", "")
-end
-
-local function to_slug(s)
-  if not s or s == "" then return "" end
-  s = trimSpaces(s:lower())
-  s = s:gsub("%s+", "-")
-  s = s:gsub("[',]", "")
-  s = s:gsub("[^%w%-]+", "-")
-  s = s:gsub("%-+", "-")
-  s = s:gsub("^%-+", ""):gsub("%-+$", "")
-  return s
 end
 
 local function randomGUID()
@@ -286,11 +100,6 @@ local function randomGUID()
         res[#res+1] = chars:sub(rand, rand)
     end
     return table.concat(res)
-end
-
-local function split_on_slash(name)
-  local left, right = name:match("^(.-)%s*/%s*(.+)$")
-  return {left and trimSpaces(left) or trimSpaces(name), right and trimSpaces(right) or nil}
 end
 
 -- Pretty-print any Lua value (tables included)
@@ -316,508 +125,6 @@ function prettyPrintLua(value, indent)
   print(pad .. "}")
 end
 
-
-local function extractReplayDataFromCard(obj)
-  if not obj then return nil end
-
-  local isLiveObject = type(obj.getName) == "function"
-  local states
-  local curState
-  if isLiveObject then
-    states = obj.getStates()
-    curState = obj.getStateId()
-  else
-    states = obj.states
-    curState = obj.state_id or 1
-  end
-  local guid = obj.guid
-
-  local function getName()
-    if isLiveObject then
-      return obj.getName()
-    end
-    return obj.nickname or obj.name or ""
-  end
-
-  local function getGMNotes()
-    if isLiveObject then
-      return obj.getGMNotes()
-    end
-    return obj.gm_notes or ""
-  end
-
-  local frontState = states and states[1] or nil
-  if frontState and curState > 1 and frontState.guid then
-    guid = frontState.guid
-  end
-
-  local displayName = getName()
-  local frontSlug, frontUUID
-
-  if frontState and curState > 1 then
-    frontSlug = slugify(split_on_slash(displayName)[1])
-    frontUUID = (parseGMNotes(frontState.gm_notes or "") or {}).uuid
-  else
-    frontSlug = slugify(displayName)
-    frontUUID = (parseGMNotes(getGMNotes()) or {}).uuid
-  end
-
-  local result = {
-    guid = guid,
-    slug = frontSlug,
-    uuid = frontUUID
-  }
-
-  if states and curState > 1 then
-    local backNotes = parseGMNotes(getGMNotes()) or {}
-    result.back = {
-      slug = slugify(split_on_slash(displayName)[2]),
-      uuid = backNotes.uuid
-    }
-  end
-
-  return result
-end
-
-local function buildEvent(eventType, playerColor, visibility, data, cards)
-  ReplayNet.seq = ReplayNet.seq + 1
-
-  local evt = {
-    meta = { seq = ReplayNet.seq, ms = nowMs() },
-    type = eventType,
-    player = playerColor or "",
-    visibility = visibility or "public",
-    data = data or {}
-  }
-
-  if cards then
-    local cardSnapshots = {}
-
-    for key, obj in pairs(cards) do
-      local snap = extractReplayDataFromCard(obj, true)
-      if snap then
-        cardSnapshots[key] = snap
-      end
-    end
-
-    -- Promote primary card if present
-    if cardSnapshots.card then
-      evt.card = cardSnapshots.card
-      cardSnapshots.card = nil
-    end
-
-    -- Nest remaining cards into data
-    for key, extrasnap in pairs(cardSnapshots) do
-      evt.data[key] = extrasnap
-    end
-  end
-
-  return evt
-end
-
-local function pushEvent(evt)
-  table.insert(ReplayNet.queue, evt)
-  dbgEvent("enqueue", evt.type, "seq=" .. tostring(evt.meta and evt.meta.seq), "q=" .. tostring(#ReplayNet.queue))
-end
-
-local function httpPostJson(url, payloadTable, onOk, onFail)
-  local ok, payload = pcall(function()
-    return JSON.encode(payloadTable)
-  end)
-
-  if not ok then
-    err("JSON.encode failed:", payload)
-    return
-  end
-
-  dbg("----- HTTP POST BEGIN -----")
-  dbg("URL:", url)
-  dbg("Payload bytes:", #payload)
-  dbg("Payload JSON:")
-  dbg(payload)
-
-  local headers = { ["Content-Type"] = "application/json" }
-
-  WebRequest.post(url, payload, function(request)
-    dbg("----- HTTP RESPONSE -----")
-
-    if request.is_error then
-      err("HTTP ERROR:", request.error)
-      err("URL:", url)
-      err("RAW RESPONSE:", request.text or "<nil>")
-      if onFail then onFail(request.error, tonumber(request.response_code) or 0, request.text or "") end
-      return
-    end
-
-    local code = tonumber(request.response_code) or 0
-    local body = request.text or ""
-
-    dbg("Status:", code)
-    dbg("Body bytes:", #body)
-    dbg("Body raw:")
-    dbg(body)
-
-    if code < 200 or code >= 300 then
-      err("Non-2xx status:", code)
-      err("Body:", body)
-      if onFail then onFail("http_" .. tostring(code), code, body) end
-      return
-    end
-
-    local decoded = nil
-    if body ~= "" then
-      local ok2, res = pcall(function() return JSON.decode(body) end)
-      if ok2 then
-        decoded = res
-        dbg("Decoded JSON:")
-        dbg(JSON.encode(decoded))
-      else
-        err("JSON.decode failed:", res)
-      end
-    else
-      dbg("Empty body")
-    end
-
-    if onOk then onOk(decoded) end
-  end, headers)
-end
-
-
-function ReplayNet.clear()
-  if not replay_log_enabled then return end
-  ReplayNet.seq = 0
-  ReplayNet.queue = {}
-  ReplayNet.flushScheduled = false
-  ReplayNet.flushInFlight = false
-  ReplayNet.matchId = nil
-  ReplayNet.token = nil
-  ReplayNet.finalized = false
-  ReplayNet.startTime = os.clock()
-  dbg("cleared")
-end
-
-function ReplayNet.ensureStarted()
-  if not replay_log_enabled then return end
-  if ReplayNet.finalized then
-    dbg("ensureStarted ignored (finalized)")
-    return
-  end
-
-  -- If we already have a matchId+token, we're started.
-  if ReplayNet.matchId and ReplayNet.token then return end
-
-  -- If queue is empty, seed a REPLAY_START so the first flush always includes it.
-  if ReplayNet.seq == 0 then
-    pushEvent(buildEvent("REPLAY_START", "Global", "public", {}, {}))
-  end
-end
-
-local function scheduleFlush()
-  if not replay_log_enabled then return end
-  if ReplayNet.flushScheduled then return end
-  ReplayNet.flushScheduled = true
-
-  Wait.time(function()
-    ReplayNet.flushScheduled = false
-    ReplayNet.flush()
-  end, ReplayNet.flushDelaySec)
-end
-
-local function splitBatch(events, chunkSize)
-  local chunks = {}
-  local n = #events
-
-  if n == 0 then return chunks end
-  if chunkSize < 1 then chunkSize = 1 end
-
-  for i = 1, n, chunkSize do
-    local chunk = {}
-    local last = math.min(i + chunkSize - 1, n)
-    for j = i, last do
-      chunk[#chunk + 1] = events[j]
-    end
-    chunks[#chunks + 1] = chunk
-  end
-
-  return chunks
-end
-
-local function prependEvents(events)
-  if #events == 0 then return end
-  local newQueue = {}
-  for i = 1, #events do newQueue[i] = events[i] end
-  for i = 1, #ReplayNet.queue do newQueue[#newQueue + 1] = ReplayNet.queue[i] end
-  ReplayNet.queue = newQueue
-end
-
-local function flattenChunks(chunks, startIndex)
-  local out = {}
-  for i = startIndex, #chunks do
-    local chunk = chunks[i]
-    for j = 1, #chunk do
-      out[#out + 1] = chunk[j]
-    end
-  end
-  return out
-end
-
-local function isBatchTooLargeResponse(statusCode, body)
-  if tonumber(statusCode) ~= 400 then return false end
-  local txt = string.lower(tostring(body or ""))
-  return txt:find("batch too large", 1, true) ~= nil
-end
-
-function ReplayNet.log(eventType, playerColor, visibility, data, cards)
-  if not replay_log_enabled then return end
-  if not GA_DGCrystalRecorder then return end
-  if ReplayNet.finalized then
-    dbg("drop event (finalized):", eventType)
-    return
-  end
-
-  ReplayNet.ensureStarted()
-
-  local evt = buildEvent(eventType, playerColor, visibility, data, cards)
-  pushEvent(evt)
-
-  if replayDebugAtLeast(3) and shouldInspectReplayEvent(eventType) then
-    local ok, encoded = pcall(function() return JSON.encode(evt) end)
-    if ok then
-      dbgInspect("event payload", eventType, encoded)
-    else
-      dbgInspect("event payload", eventType, "<encode failed>")
-    end
-  end
-
-  if #ReplayNet.queue >= ReplayNet.maxBatchSize then
-    ReplayNet.flush()
-  else
-    scheduleFlush()
-  end
-end
-
--- ------------------------------------------------------------
--- Upload protocol:
---   If no matchId/token yet -> POST start with initial batch
---   Else -> POST events with batch + matchId + token
--- ------------------------------------------------------------
-function ReplayNet.flush()
-  if not replay_log_enabled then return end
-  if ReplayNet.flushInFlight then
-    dbg("flush skipped (in flight)")
-    return
-  end
-
-  if ReplayNet.finalized then
-    dbg("flush skipped (finalized)")
-    return
-  end
-
-  if #ReplayNet.queue == 0 then
-    return
-  end
-
-  ReplayNet.flushInFlight = true
-
-  -- Snapshot and clear queue immediately (so gameplay keeps logging)
-  local batch = ReplayNet.queue
-  ReplayNet.queue = {}
-  local chunks = splitBatch(batch, ReplayNet.serverMaxBatchSize)
-  local chunkIndex = 1
-
-  local function finishFlush()
-    ReplayNet.flushInFlight = false
-    if #ReplayNet.queue > 0 then
-      ReplayNet.flush()
-    end
-  end
-
-  local function splitCurrentChunkAndRetry(statusCode, body)
-    if chunkIndex > #chunks then return false end
-    if not isBatchTooLargeResponse(statusCode, body) then return false end
-
-    local current = chunks[chunkIndex]
-    if not current or #current <= 1 then return false end
-
-    local nextSize = math.max(1, math.floor(#current / 2))
-    local splitChunks = splitBatch(current, nextSize)
-    table.remove(chunks, chunkIndex)
-    for i = #splitChunks, 1, -1 do
-      table.insert(chunks, chunkIndex, splitChunks[i])
-    end
-
-    dbg("split oversized batch", "old=" .. tostring(#current), "new=" .. tostring(#splitChunks[1]) .. "+" .. tostring(#splitChunks[2]))
-    return true
-  end
-
-  local function requeueRemainingAndFail(message)
-    local remaining = flattenChunks(chunks, chunkIndex)
-    prependEvents(remaining)
-    ReplayNet.flushInFlight = false
-    err(message)
-  end
-
-  local sendNextChunk
-  sendNextChunk = function()
-    if chunkIndex > #chunks then
-      finishFlush()
-      return
-    end
-
-    local chunk = chunks[chunkIndex]
-
-    if not (ReplayNet.matchId and ReplayNet.token) then
-      local url = urlJoin(ReplayNet.baseUrl, ReplayNet.startPath)
-      local payload = { events = chunk }
-
-      dbg("flush START", "chunk=" .. tostring(chunkIndex) .. "/" .. tostring(#chunks), "size=" .. tostring(#chunk))
-      httpPostJson(url, payload,
-        function(res)
-          if not res then
-            requeueRemainingAndFail("start: empty response")
-            return
-          end
-
-          ReplayNet.matchId = res.matchId or res.id or ReplayNet.matchId
-          ReplayNet.token = res.token or res.writeToken or ReplayNet.token
-
-          if not (ReplayNet.matchId and ReplayNet.token) then
-            requeueRemainingAndFail("start: missing matchId/token in response")
-            dbg("start response keys:", JSON.encode(res))
-            return
-          end
-
-          dbg("started:", "matchId=" .. tostring(ReplayNet.matchId), "token=" .. tostring(string.sub(ReplayNet.token, 1, 6)) .. "…")
-          chunkIndex = chunkIndex + 1
-          sendNextChunk()
-        end,
-        function(failReason, statusCode, body)
-          if splitCurrentChunkAndRetry(statusCode, body) then
-            sendNextChunk()
-            return
-          end
-          requeueRemainingAndFail("start failed: " .. tostring(failReason))
-        end
-      )
-      return
-    end
-
-    local url = urlJoin(ReplayNet.baseUrl, ReplayNet.eventsPath)
-    local payload = {
-      matchId = ReplayNet.matchId,
-      token = ReplayNet.token,
-      events = chunk,
-    }
-
-    dbg("flush EVENTS", "matchId=" .. tostring(ReplayNet.matchId), "chunk=" .. tostring(chunkIndex) .. "/" .. tostring(#chunks), "size=" .. tostring(#chunk))
-    httpPostJson(url, payload,
-      function(res)
-        if res and res.ok == false then
-          requeueRemainingAndFail("events: server ok=false")
-          return
-        end
-
-        dbg("events uploaded ok", "sent=" .. tostring(#chunk))
-        chunkIndex = chunkIndex + 1
-        sendNextChunk()
-      end,
-      function(failReason, statusCode, body)
-        if splitCurrentChunkAndRetry(statusCode, body) then
-          sendNextChunk()
-          return
-        end
-        requeueRemainingAndFail("events failed: " .. tostring(failReason))
-      end
-    )
-  end
-
-  sendNextChunk()
-end
-
-function ReplayNet.startPeriodicFlush()
-  if not replay_log_enabled then return end
-  local function periodic()
-    if replay_log_enabled and not ReplayNet.finalized then
-      ReplayNet.flush()
-      Wait.time(periodic, 60)
-    end
-  end
-
-  Wait.time(periodic, 60)
-end
-
-
--- ------------------------------------------------------------
--- Finalize:
---  - Flush remaining events
---  - POST finalize { matchId, token }
---  - Receive { code } and broadcast it
--- ------------------------------------------------------------
-function ReplayNet.finalizeAndGetCode()
-  if not replay_log_enabled then return end
-  if ReplayNet.finalized then
-    dbg("finalize ignored (already finalized)")
-    return
-  end
-
-  if not replay_log_enabled then
-    dbg("finalize ignored (logging disabled)")
-    return
-  end
-
-  ReplayNet.ensureStarted()
-
-  -- Make best effort to flush first; then finalize after a short delay.
-  ReplayNet.flush()
-
-  Wait.time(function()
-    if not (ReplayNet.matchId and ReplayNet.token) then
-      err("cannot finalize: missing matchId/token")
-      return
-    end
-
-    local url = urlJoin(ReplayNet.baseUrl, ReplayNet.finalizePath)
-    local payload = {
-      matchId = ReplayNet.matchId,
-      token = ReplayNet.token,
-    }
-
-    dbg("FINALIZE", "matchId=" .. tostring(ReplayNet.matchId))
-
-    httpPostJson(url, payload,
-      function(res)
-        if not res or (not res.Red and not res.Blue) then
-          err("finalize: missing codes in response")
-          if res then dbg("finalize response:", JSON.encode(res)) end
-          return
-        end
-
-        ReplayNet.finalized = true
-        for _, player_color in ipairs({"Red", "Blue", "Green", "Purple"}) do
-          local code = tostring(res[player_color] or "")
-          if code ~= "" then
-            if Player[player_color].seated then
-              broadcastToColor("[Replay] Each player got a code. Put your code in at dungeongui.de to claim and view your replay: " .. code, player_color, {0.9, 0.9, 0.9})
-            end
-          end
-          dbg("finalized, code=", code)
-        end
-      end,
-      function(failReason)
-        err("finalize failed:", tostring(failReason))
-      end
-    )
-
-  end, 0.5)
-end
-
--- ============================================================
--- Example usage:
---   ReplayNet.log("DIE_PLACED_ON_CARD", player_color, {...}, "public")
---   ReplayNet.finalizeAndGetCode()
--- ============================================================
-
-
 -- =====================================================================
 -- Global Lifecycle + Setup/UI Helpers
 -- =====================================================================
@@ -827,7 +134,6 @@ function onLoad()
   sendAnalytics("load", Player["White"], nil)
   print("Type 'index cardname' to spawn a card with that name.")
   print("Type 'tutor cardname' to tutor a card with that name from your deck.")
-  ReplayNet.startPeriodicFlush()
   Wait.time(function() refreshLifeCounterButtons(nil, true) end, 1.0)
   Wait.time(function() refreshLifeCounterButtons(nil, true) end, 5.0)
 end
@@ -1439,10 +745,6 @@ end
 -- Deck Import/Spawn Flows
 -- =====================================================================
 
-function doneSideboarding(player, value, button_id)
-  sendDeckSnapshotForReplay(player.color)
-end
-
 function toggleVisibility(player, id)
   local visibility = Global.UI.getAttribute(id, "visibility")
   local visible = visibility:find(player.color) ~= nil
@@ -1914,49 +1216,6 @@ function getDeck(name, cards, player)
     end
 end
 
--- =====================================================================
--- Replay Bridge Entry Points (called from object scripts)
--- =====================================================================
-
-function onAdjustChampionDamageRemote(params)
-  ReplayNet.log("ADJUST_CHAMPION_DAMAGE", params.player_color, "public",
-    { damage = params.new_score }, {})
-end
-
-function onLoadCardRemote(params)
-  onLoadCard(params.unit_object, params.gear_object, params.player_color)
-end
-
-local function buildLoadTargetReplayData(load_zone_object)
-  local data = {}
-  if load_zone_object and load_zone_object.tag == "Deck" then
-    data.load_target_type = "stack"
-    data.load_target_stack_guid = load_zone_object.guid
-  else
-    data.load_target_type = "card"
-    if load_zone_object and load_zone_object.guid then
-      data.load_target_card_guid = load_zone_object.guid
-    end
-  end
-  return data
-end
-
-function onLoadCard(load_zone_object, loaded_object, player_color)
-  local data = buildLoadTargetReplayData(load_zone_object)
-  ReplayNet.log("CARD_LOADED", player_color, "public",
-    data, { load_zone = load_zone_object, loaded = loaded_object })
-end
-
-function onUnloadCardRemote(params)
-  onUnloadCard(params.unit_object, params.gear_object, params.player_color)
-end
-
-function onUnloadCard(load_zone_object, loaded_object, player_color)
-  local data = buildLoadTargetReplayData(load_zone_object)
-  ReplayNet.log("CARD_UNLOADED", player_color, "public",
-    data, { load_zone = load_zone_object, loaded = loaded_object })
-end
-
 function importDeckFromPlaymatRemote(params)
     for color, mat in pairs(playmats) do
       if mat == params.playmat.guid then
@@ -2240,25 +1499,15 @@ function importDeckFromURL(deck_url, player, value, index)
           return false
         else
           local mainCardCount = 0
-          decklist={
-          }
           for deck, cards in pairs(buildImportDeckSections(json)) do
-            decklist[deck]={}
-            for card, info in pairs(cards) do
-              if deck == "main" then
+            if deck == "main" then
+              for _, info in pairs(cards) do
                 mainCardCount = mainCardCount + ((info.quantity == 0 and 1) or (info.quantity or 1))
               end
-              decklist[deck][info.uuid or slugify(info.name)]=
-              {
-                count=info.quantity,
-                name=info.name
-              }
             end
           end
           spawnDecksFromImportJson(json, player, index=="import_deck_bag")
           sendAnalytics("importDeck", player, { site = site })
-          ReplayNet.log("IMPORT_DECK", player.color, "private",
-            { analyticdata = {site = site}, decklist=decklist}, {})
           if shouldSpawnExtraDecks then
             spawnDeck("extra", {}, player, true)
           end
@@ -2483,11 +1732,6 @@ local function banishCardToZone(player_color, card)
   if not (mat and card) then return end
   local banishPos = mat.positionToWorld(deck_position["banishment"])
   card.setPositionSmooth(banishPos)
-  Wait.condition(function()
-    ReplayNet.log("CARD_RANDOM_BANISHED", player_color, "public",
-      {}, {card=card})
-  end,
-    function() return card and not card.isDestroyed() and not card.isSmoothMoving() end)
   card.setRotationSmooth(card_rotations["left"])
 end
 
@@ -2554,15 +1798,9 @@ function clearPlaymat(player, value, index)
     resetLifeCounter(player.color)
     sendNotShuffledMarkersAway(player.color)
     getObjectFromGUID(playmatoverlays[player.color]).setGMNotes("")
-    if replay_snapshot_cache then
-      replay_snapshot_cache[player.color] = nil
+    if deck_snapshot_cache then
+      deck_snapshot_cache[player.color] = nil
     end
-    if GA_DGCrystalRecorder then
-      REPLAY_STATE=2 -- Attract
-      GA_DGCrystalRecorder.call("refreshReplayState")
-    end
-    ReplayNet.log("CLEAR_PLAYSPACE", player.color, "public",
-      {}, {})
 end
 
 -- =====================================================================
@@ -2630,15 +1868,6 @@ function findPlayerZoneByName(player_color, name_fragment)
   local targetPos = playmat.positionToWorld(snap_offset)
 
   return targetPos
-end
-
-function classifyPlayerDeck(deck, player_color)
-  for _, target_deck_name in ipairs({"main","graveyard","banishment","material"}) do
-    local deck_to_check = findPlayerDeckByName(player_color, target_deck_name)
-    if deck_to_check == deck then
-      return target_deck_name
-    end
-  end
 end
 
 function findPlayerDeckByNameRemote(packet)
@@ -2757,7 +1986,7 @@ local function callLoadMenuUnequipAll(host, player_color)
   loadMenu.call("unequip_all", { host = host, player_color = player_color })
 end
 
--- Container transitions and deck state/replay reconciliation.
+-- Container transitions and deck state reconciliation.
 function onObjectLeaveContainer(container, leavingObject)
     if not leavingObject or leavingObject.tag ~= "Card" then return end
     local cardName      = (leavingObject.getName() or ""):lower()
@@ -2769,8 +1998,6 @@ function onObjectLeaveContainer(container, leavingObject)
         callLoadMenuUnequipAll(container, getOwnerColor(container))
       end
 
-      local isSpiritAction = false
-      local cardIsFaceUp = leavingObject.getRotation().z<90
       local containerIsFaceUp = container.getRotation().z<90
       if containerIsFaceUp then -- for champion stacks
         local visibledeckentry = getVisibleDeckEntry(container)
@@ -2783,36 +2010,7 @@ function onObjectLeaveContainer(container, leavingObject)
         for _, color in ipairs({"Red", "Blue", "Green", "Purple"}) do
           local matDeck = findPlayerDeckByName(color, "material")
           if matDeck == container then
-            isSpiritAction = true
-
-            if GA_DGCrystalRecorder then
-              if REPLAY_STATE==0 then -- finalized
-                ReplayNet.clear()
-              end
-              REPLAY_STATE=1 -- recording
-              GA_DGCrystalRecorder.call("refreshReplayState")
-            end
-
             sendAnalytics("playedSpirit", Player[color])
-            sendDeckSnapshotForReplay(color)
-            ReplayNet.log("SPIRIT_PLAYED", color, cardIsFaceUp and "public" or "private",
-              { deck = container.getName()}, {card=leavingObject} )
-          end
-        end
-      end
-      if not isSpiritAction then
-        for _, color in ipairs({"Red", "Blue", "Green", "Purple"}) do
-          if container == being_searched_decks[color] then
-            for _, target_deck_name in ipairs({"main","graveyard","banishment","material"}) do
-              local deck_to_check = findPlayerDeckByName(color, target_deck_name)
-              if deck_to_check == container then
-                ReplayNet.log("CARD_TUTORED_FROM_DECK", color, cardIsFaceUp and "public" or "private",
-                  { deck = target_deck_name }, {card=leavingObject})
-              end
-            end
-          elseif container == findPlayerDeckByName(color, "main") or container == findPlayerDeckByName(color, "material")  then
-            ReplayNet.log("CARD_LEAVES_DECK", color, cardIsFaceUp and "public" or "private",
-              { deck = container.getName() }, {card=leavingObject})
           end
         end
       end
@@ -2883,12 +2081,9 @@ function tryObjectEnterContainer(container, enteringObject)
 
   -- Case A: main dropped onto packet
   if containerName == "" and (enteringName == "main" or enteringName == "material" or enteringName == "banishment" or enteringName == "graveyard") then
-    local mainCount = #enteringObject.getObjects()
     local packetCards = container.getObjects()
 
-    for i, entry in ipairs(packetCards) do
-      ReplayNet.log("CARD_ENTERS_DECK", getOwnerColor(enteringObject), "public",
-        { deck = enteringName, position = mainCount + i }, { card = getObjectFromGUID(entry.guid) })
+    for _, entry in ipairs(packetCards) do
       recordCardHomeDeck(getObjectFromGUID(entry.guid), enteringName)
     end
     return true
@@ -2898,28 +2093,13 @@ function tryObjectEnterContainer(container, enteringObject)
   if containerName == "main" or containerName == "material" or containerName == "banishment" or containerName == "graveyard" then
     local sourceCards = enteringObject.getObjects()
 
-    for i, entry in ipairs(sourceCards) do
-      ReplayNet.log("CARD_ENTERS_DECK", getOwnerColor(container), "public",
-        { deck = containerName, position = i }, { card = getObjectFromGUID(entry.guid) })
+    for _, entry in ipairs(sourceCards) do
       recordCardHomeDeck(getObjectFromGUID(entry.guid), enteringName)
     end
     return true
   end
 
-  -- Case C: packet dropped onto packet
-  if true then
-    local sourceCards = enteringObject.getObjects()
-
-    local transferred_cards = {}
-    ReplayNet.log("STACKS_COMBINED", getOwnerColor(container), "public",
-      { source_stack_guid = enteringObject.guid, target_stack_guid = container.guid }, { })
-
-    for i, entry in ipairs(sourceCards) do
-      ReplayNet.log("CARD_ADDED_TO_STACK", getOwnerColor(container), "public",
-        {stack_guid = container.guid}, {card = getObjectFromGUID(entry.guid)})
-    end
-    return true
-  end
+  return true
 end
 
 function setCardHomeDeck(card, homeDeck)
@@ -2966,8 +2146,6 @@ function onObjectEnterContainer(container, enteringObject)
                   local deck_to_check = findPlayerDeckByName(player_color, target_deck_name)
                   if deck_to_check == container then
                     recordCardHomeDeck(enteringObject, target_deck_name)
-                    ReplayNet.log("CARD_ENTERS_DECK", player_color, isFaceUp and "public" or "private",
-                     { deck=target_deck_name, position=getCardPositionWithinDeck(deck_to_check, enteringObject) }, {card=enteringObject})
                      local container_name = container.getName()
                      if not container_name:lower():find(target_deck_name) then
                          container.setName(container_name .. target_deck_name)
@@ -2986,8 +2164,6 @@ function onObjectEnterContainer(container, enteringObject)
             local visibleCard = getVisibleDeckEntry(container)
             local slugoverride = slugify(visibleCard.name)
             inscriptCardRulesText(container, slugoverride)
-            ReplayNet.log("CARD_ADDED_TO_STACK", target_player_color, "public",
-              {stack_guid = container.guid}, {card=enteringObject})
           end
         end
       end, 1)
@@ -3098,26 +2274,11 @@ local function accumulateFromObject(obj, out)
 end
 
 
-local function collectLooseMaterialCards(player_color, out)
-  local minBound, maxBound = getPlaymatBounds(player_color)
-
-  for _, obj in ipairs(getAllObjects()) do
-    if obj.tag == "Card" and obj.interactable then
-      if isPointInBounds(obj.getPosition(), minBound, maxBound) then
-        local id, uuid, name, image, home_deck = getCardIdAndFields(obj)
-        if id then
-          bump(out, id, uuid, name, image, home_deck)
-        end
-      end
-    end
-  end
-end
-
 -- =====================================================================
--- Replay Deck Snapshots + Reset Flow
+-- Deck Snapshots + Reset Flow
 -- =====================================================================
 
-replay_snapshot_cache = replay_snapshot_cache or {
+deck_snapshot_cache = deck_snapshot_cache or {
   Red = nil,
   Blue = nil,
   Green = nil,
@@ -3125,70 +2286,6 @@ replay_snapshot_cache = replay_snapshot_cache or {
 }
 
 local SNAPSHOT_ZONES = {"main", "material", "sideboard", "lesser_boon", "greater_boon", "song"}
-
-function makeDeckSnapshotForReplay(playerColor)
-  local snapshot = readDeckSnapshotFromOverlay(playerColor)
-  if snapshot then
-    local original = flattenSnapshot(snapshot)
-    local sideboardObj = findPlayerDeckByName(playerColor, "sideboard")
-    local liveSideboard = flattenLiveDeck(sideboardObj)
-    local remaining = subtractSets(original, liveSideboard)
-
-    local decklist = {
-      main = {},
-      material = {},
-      sideboard = {},
-      lesser_boon = {},
-      greater_boon = {},
-      song = {}
-    }
-
-    for id, entry in pairs(remaining) do
-      local home = resolveHomeDeck(id, entry)
-      if home ~= "sideboard" and decklist[home] then
-        decklist[home][id] = {
-          name = entry.name,
-          uuid = entry.uuid,
-          image = entry.image,
-          ["home-deck"] = home,
-          count = entry.count
-        }
-      end
-    end
-
-    for id, entry in pairs(liveSideboard) do
-      decklist.sideboard[id] = {
-        name = entry.name,
-        uuid = entry.uuid,
-        image = entry.image,
-        ["home-deck"] = "sideboard",
-        count = entry.count
-      }
-    end
-
-    return decklist
-  end
-
-  local decklist = {
-    main = {},
-    material = {},
-    sideboard = {},
-    lesser_boon = {},
-    greater_boon = {},
-    song = {},
-  }
-
-  local mainDeck = findPlayerDeckByName(playerColor, "main")
-  local materialDeck = findPlayerDeckByName(playerColor, "material")
-  local sideboardDeck = findPlayerDeckByName(playerColor, "sideboard")
-
-  accumulateFromObject(mainDeck, decklist.main)
-  accumulateFromObject(materialDeck, decklist.material)
-  accumulateFromObject(sideboardDeck, decklist.sideboard)
-
-  collectLooseMaterialCards(playerColor, decklist.material)
-  return decklist
-end
 
 local function resolveSnapshotHomeDeck(card, zoneName)
   if isAuxiliaryHomeDeck(zoneName) then return zoneName end
@@ -3287,28 +2384,11 @@ function makeDeckSnapshotFromImportJson(json)
 end
 
 function setDeckSnapshotForPlayer(playerColor, snapshot)
-  replay_snapshot_cache[playerColor] = snapshot
+  deck_snapshot_cache[playerColor] = snapshot
 
   local overlay = getObjectFromGUID(playmatoverlays[playerColor])
   if not overlay then return end
   overlay.setGMNotes(JSON.encode(snapshot))
-end
-
-function sendDeckSnapshotForReplay(playerColor)
-  local decklist = makeDeckSnapshotForReplay(playerColor)
-  for deck_name, deck in pairs(decklist) do
-    decklist[deck_name] = {}
-    for card_key, card in pairs(deck) do
-      decklist[deck_name][card_key] =
-      {
-        name = card.name,
-        count = card.count
-      }
-    end
-  end
-  ReplayNet.log("DECK_SNAPSHOT", playerColor, "private", {
-    decklist = decklist
-  }, {})
 end
 
 function debugDumpMaterialDeck(player, value, id)
@@ -3359,7 +2439,7 @@ end
 
 
 function readDeckSnapshotFromOverlay(playerColor)
-  local cached = replay_snapshot_cache[playerColor]
+  local cached = deck_snapshot_cache[playerColor]
   if cached then
     return cached
   end
@@ -3371,7 +2451,7 @@ function readDeckSnapshotFromOverlay(playerColor)
   if not notes or notes == "" then return nil end
 
   local decoded = JSON.decode(notes)
-  replay_snapshot_cache[playerColor] = decoded
+  deck_snapshot_cache[playerColor] = decoded
   return decoded
 end
 
@@ -3593,14 +2673,6 @@ function resetToGameStart(player, value, index)
 
     performResetFlourish(player, materialDeck, card_back)
     performResetFlourish(player, mainDeck, card_back)
-
-    if GA_DGCrystalRecorder then
-      REPLAY_STATE=2 -- Attract
-      GA_DGCrystalRecorder.call("refreshReplayState")
-    end
-
-    ReplayNet.log("GG_GO_NEXT", player.color, "public",
-      {}, {})
 end
 
 function performResetFlourish(player, deck, sleeve_url)
@@ -3778,9 +2850,6 @@ function wakeUpEverythingOnPlaymat(player, value, index)
             end
         end
     end
-
-    ReplayNet.log("WAKE_UP_EVERYTHING", player.color, "public",
-     {}, {})
 end
 
 function isPointInBounds(point, minBound, maxBound)
@@ -3853,8 +2922,6 @@ function millTopCard(player, value, index)
   card.setRotationSmooth(cardRot,false,true)
   Wait.time(function() card.setPositionSmooth(midTarget,false,true) end, 0.2)
   Wait.time(function() card.setPositionSmooth(target,false,true) end, 0.5)
-  ReplayNet.log("CARD_FLIPPED", player.color, "public",
-    {faceup=true}, { card=card })
 end
 
 function reorganizeMemory(player, value, index)
@@ -3989,13 +3056,6 @@ function reserveAndReorganizeMemory(player, value, index)
                     z = (cp.z + finalPos.z) / 2,
                 })
                 card.setPositionSmooth(finalPos)
-                local faceup = not isCardFaceDown(card)
-
-                Wait.condition(function()
-                  ReplayNet.log("CARD_DROPPED_MEMORY", player.color, faceup and "public" or "private",
-                    {}, { card=card })
-                 end,
-                  function() return card and not card.isDestroyed() and not card.isSmoothMoving() end)
             end
         end, 0.5)
 
@@ -4135,38 +3195,12 @@ function getLastStateIndex(obj)
   return 1
 end
 
-local function hasGameplayObjectOnPlaymat(player_color)
-  local minBound, maxBound = getPlaymatBounds(player_color)
-
-  for _, obj in ipairs(getAllObjects()) do
-    if obj.interactable then
-      local tag = obj.tag
-      if tag == "Card" or tag == "Deck" or tag == "Token" or tag == "Dice" or tag == "Chip" or tag == "GoPiece" or tag == "Infinite" then
-        if isPointInBounds(obj.getPosition(), minBound, maxBound) then
-          return true
-        end
-      end
-    end
-  end
-
-  return false
-end
-
-
 -- =====================================================================
 -- TTS Object Event Handlers
 -- =====================================================================
 
 function onObjectLeaveZone(zone, obj)
   if not obj or obj.tag ~= "Card" or (obj.getName() == "Quick Actions Panel" ) then return end
-  for player_color, z in pairs(playerhandzones) do
-    if zone == getObjectFromGUID(z) then
-      if hasGameplayObjectOnPlaymat(player_color) then
-        ReplayNet.log("CARD_LEAVES_HAND", player_color, "private",
-          {}, { card=obj })
-      end
-    end
-  end
   if obj.getStateId() == getLastStateIndex(obj) then
     if zone.getName() == "Field" then
       for player_color, z in pairs(playerfields) do
@@ -4174,10 +3208,7 @@ function onObjectLeaveZone(zone, obj)
           if not obj.isDestroyed() then
             local lastIdx = getLastStateIndex(obj)
             if lastIdx and lastIdx > 1 and obj.getStateId() > 1 then
-              transformCardWhenStable(obj, 1, function(newObject)
-                ReplayNet.log("CARD_TRANSFORMED", player_color, "public",
-                  {orientation="front"}, {card=newObject})
-              end)
+              transformCardWhenStable(obj, 1)
             end
           end
         end
@@ -4206,22 +3237,6 @@ function inscriptCardRulesText(obj, slugoverride)
   end
 end
 
-being_searched_decks={
-  Red=nil,
-  Blue=nil,
-  Green=nil,
-  Purple=nil
-}
-
-function onObjectSearchStart(object, player_color)
-  being_searched_decks[player_color]=object
-end
-
-function onObjectSearchEnd(object, player_color)
-  being_searched_decks[player_color]=nil
-end
-
-
 function onObjectEnterZone(zone, obj)
     if not (obj.tag == "Card" or obj.tag == "Deck") then return end
     if obj.getName() == "Reset-Flourish" then return end
@@ -4231,10 +3246,7 @@ function onObjectEnterZone(zone, obj)
             if zone == getObjectFromGUID(z) then
               local lastIdx = getLastStateIndex(obj)
               if lastIdx and lastIdx > 1 and obj.getStateId() > 1 then
-                transformCardWhenStable(obj, 1, function(newObject)
-                  ReplayNet.log("CARD_TRANSFORMED", player_color, "public",
-                    {orientation="front"}, {card=newObject})
-                end)
+                transformCardWhenStable(obj, 1)
               end
             end
           end
@@ -4243,137 +3255,12 @@ function onObjectEnterZone(zone, obj)
           Encoder.call("APIencodeObject", { obj = obj })
         end
     end
-
-    if not obj or obj.tag ~= "Card" then return end
-
-    local faceup = not isCardFaceDown(obj)
-    local gm_notes = parseGMNotes(obj.getGMNotes())
-
-    local colors_to_iterate = isFourPlayerMode() and {"Red", "Blue", "Green", "Purple"} or {"Red", "Blue"}
-
-    for _, color in ipairs(colors_to_iterate) do
-      if zone.guid == playerhandzones[color] then
-        ReplayNet.log("CARD_ENTERS_HAND", color, "private",
-          { faceup = faceup },{card = obj} )
-      elseif zone.guid == playerglimpsezones[color] then
-        ReplayNet.log("CARD_ENTERS_PEEK", color, "private",
-          { faceup = faceup },{card = obj} )
-      elseif zone.guid == playerfields[color] and obj.getVelocity() == vector(0, 0, 0) then -- Hack to detect direct drops T-T
-        if gm_notes.spawned then
-            -- do nothing for now -the card was not tutored, it was spawned.
-        elseif obj.getStateId()>1 then
-            -- do nothing, the card was not tutoried, it was state swapped
-        else
-            ReplayNet.log("CARD_TUTORED_TO_FIELD", color, faceup and "public" or "private",
-              { faceup = faceup },{card = obj} )
-        end
-      end
-    end
-
-
-
-end
-
-local function findCardUnderObject(obj)
-  if not obj then return nil end
-
-  local hits = Physics.cast({
-    origin       = obj.getPosition() + Vector(0, 0.2, 0),
-    direction    = {0, -1, 0},
-    max_distance = 7,
-    type         = 3, -- box
-    size         = {.4, 0.2, .4},
-    debug        = true,
-  })
-
-  local best = nil
-  local bestY = -math.huge
-
-  for _, hit in ipairs(hits) do
-    local hitObj = hit.hit_object
-    if hitObj
-      and hitObj.tag == "Card"
-      and hitObj.interactable
-      and not hitObj.is_face_down
-      and hitObj.getPosition().y < obj.getPosition().y
-    then
-      local y = hitObj.getPosition().y
-      if y > bestY then
-        best = hitObj
-        bestY = y
-      end
-    end
-  end
-  return best
-end
-
-local tokensLastCards = {}
-
-function waitUntilPhysicsSettled(obj, thenFn)
-  if not obj or obj.isDestroyed() then return end
-
-  local stillFrames = 0
-
-  Wait.condition(
-    function()
-      thenFn(obj)
-    end,
-    function()
-      if not obj or obj.isDestroyed() then return false end
-      if not obj.getVelocity then return false end
-
-      local v = obj.getVelocity()
-      if v and v:magnitude() < 0.01 then
-        stillFrames = stillFrames + 1
-      else
-        stillFrames = 0
-      end
-
-      return stillFrames >= 3
-    end
-  )
 end
 
 function onObjectDrop(player_color, droppedObject)
     -- First: if they dropped a Quick Actions Panel itself, ignore
     if droppedObject.getName() == "Quick Actions Panel" then
         return
-    end
-
-    if droppedObject.tag == "Dice"then
-      local card = findCardUnderObject(droppedObject)
-      if not card then
-        if tokensLastCards[droppedObject.guid] then
-          local card = getObjectFromGUID(tokensLastCards[droppedObject.guid])
-          if not card then return end
-          local object_guid   = droppedObject.guid
-          ReplayNet.log("DIE_REMOVED_FROM_CARD", player_color, "public",
-            {die_guid=object_guid}, {card=card} )
-          tokensLastCards[droppedObject.guid] = nil
-        end
-      return end
-      local object_guid   = droppedObject.guid
-      ReplayNet.log("DIE_PLACED_ON_CARD", player_color, "public",
-        {die_guid=object_guid, value=droppedObject.getValue(), identity=droppedObject.getName() }, { card=card })
-      tokensLastCards[droppedObject.guid] = card.guid
-    end
-
-    if droppedObject.tag == "GoPiece" or droppedObject.hasTag("StatusToken") then
-      local card = findCardUnderObject(droppedObject)
-      if not card then
-        if tokensLastCards[droppedObject.guid] then
-          local card = getObjectFromGUID(tokensLastCards[droppedObject.guid])
-          if not card then return end
-          ReplayNet.log("MARKER_REMOVED_FROM_CARD", player_color, "public",
-            { marker_guid = droppedObject.guid }, { card = card })
-          tokensLastCards[droppedObject.guid] = nil
-        end
-        return
-      end
-      ReplayNet.log("MARKER_PLACED_ON_CARD", player_color, "public",
-        { marker_guid = droppedObject.guid, identity=droppedObject.getName() }, {card=card})
-      tokensLastCards[droppedObject.guid] = card.guid
-      return
     end
 
     -- Bottoming cards or decks
@@ -4413,42 +3300,6 @@ function onObjectDrop(player_color, droppedObject)
         end
       end
     end
-
-    -- CARD ONLY FROM HERE
-    if (droppedObject.tag ~= "Card") then return end -- and (obj.tag ~= "Deck")
-
-    waitUntilPhysicsSettled(droppedObject, function(resultObj)
-
-        local faceup = not isCardFaceDown(resultObj)
-
-        -- otherwise, card still exists → check memory
-        local playermemoryzone = getObjectFromGUID(playermemoryzones[player_color])
-        if playermemoryzone and objectIsInZone(resultObj, playermemoryzone) then
-          ReplayNet.log("CARD_DROPPED_MEMORY", player_color, faceup and "public" or "private",
-            {faceup=faceup}, {card=resultObj})
-          return
-        end
-
-        -- check field
-        local is_transformed = resultObj.getStates() and resultObj.getStateId() > 1
-
-        local playerfield = getObjectFromGUID(playerfields[player_color])
-        if playerfield and objectIsInZone(resultObj, playerfield) then
-          ReplayNet.log("CARD_DROPPED_FIELD", player_color, (faceup or is_transformed) and "public" or "private",
-            {faceup=faceup}, {card=resultObj})
-          return
-        end
-
-        --Is it the first card in a new deck?
-        local deck_name = classifyPlayerDeck(resultObj, player_color)
-        if deck_name then
-          ReplayNet.log("CARD_ENTERS_DECK", player_color, faceup and "public" or "private",
-           { deck=deck_name, position=1 }, {card=resultObj})
-          return
-        end
-
-      end)
-
 end
 
 function onObjectDestroy(destroyedObject)
@@ -4465,75 +3316,6 @@ function onObjectDestroy(destroyedObject)
       end
     end
   end
-
-  if not destroyedObject or not destroyedObject.getPosition then return end
-  local okPos, destroyedPos = pcall(function()
-    return destroyedObject.getPosition()
-  end)
-  if not okPos or not destroyedPos then return end
-
-  for _, player_color in ipairs({"Red", "Blue", "Green", "Purple"}) do
-    local minBoundPlaymat, maxBoundPlaymat = getPlaymatBounds (player_color)
-    if isPointInBounds(destroyedPos, minBoundPlaymat, maxBoundPlaymat) then
-      if destroyedObject.tag == "Dice"then
-        local card = getObjectFromGUID(tokensLastCards[destroyedObject.guid])
-        if not card then return end
-        local object_guid   = destroyedObject.guid
-        ReplayNet.log("DIE_REMOVED_FROM_CARD", player_color, "public",
-          { die_guid=object_guid}, {card=card})
-        tokensLastCards[destroyedObject.guid] = nil
-      end
-      if destroyedObject.tag == "GoPiece" or destroyedObject.hasTag("StatusToken") then
-        local card = findCardUnderObject(destroyedObject)
-        if not card then return end
-        local object_guid   = destroyedObject.guid
-        ReplayNet.log("MARKER_REMOVED_FROM_CARD", player_color, "public",
-          { marker_guid=object_guid }, {card=card})
-        tokensLastCards[destroyedObject.guid] = nil
-      end
-    end
-  end
-end
-
-function onDieSetValueRemote(params)
-  onDieSetValue(params.die, params.player_color, params.number)
-end
-
-function onDieSetValue(die, player_color, number)
-  if die.tag == "Dice"then
-    local card = getObjectFromGUID(tokensLastCards[die.guid])
-    if not card then return end
-    local object_guid   = die.guid
-    ReplayNet.log("DIE_VALUE_SET_ON_CARD", player_color, "public",
-      {die_guid=object_guid, value=number}, {card=card})
-  end
-end
-
-function onDieSetIdentityRemote(params)
-  onDieSetIdentity(params.die, params.player_color, params.number)
-end
-
-function onDieSetIdentity(die, player_color, number)
-  if die.tag == "Dice"then
-    local card = getObjectFromGUID(tokensLastCards[die.guid])
-    if not card then return end
-    local object_guid   = die.guid
-    ReplayNet.log("DIE_IDENTITY_SET_ON_CARD", player_color, "public",
-      { die_guid=object_guid, identity=die.getName() }, {card=card})
-  end
-end
-
-function onMarkerSetIdentityRemote(params)
-  onMarkerSetIdentity(params.marker, params.player_color)
-end
-
-function onMarkerSetIdentity(marker, player_color)
-  if marker.tag == "GoPiece" or marker.hasTag("StatusToken") then
-    local card = getObjectFromGUID(tokensLastCards[marker.guid])
-    if not card then return end
-    ReplayNet.log("MARKER_IDENTITY_SET_ON_CARD", player_color, "public",
-      { marker_guid = marker.guid, identity = marker.getName() }, { card = card })
-  end
 end
 
 function handleBottomDeckRemote(packet)
@@ -4548,20 +3330,6 @@ function handleBottomDeck(droppedObject, player_color)
     else
         broadcastToColor("Cannot find your main deck - making a new one!", player_color, {0.8,0.8,0.8})
         deckPos = findPlayerZoneByName(player_color, "main")
-    end
-
-    if droppedObject.tag == "Deck" then
-      for _, card in ipairs(droppedObject.getObjects()) do
-        if card then
-          ReplayNet.log("CARD_RECYCLE", player_color, "public",
-            {}, { card=card })
-        end
-      end
-    else
-        if droppedObject then
-          ReplayNet.log("CARD_RECYCLE", player_color, "public",
-            {}, { card=droppedObject })
-        end
     end
 
     local liftedPos = Vector(deckPos.x, 4, deckPos.z)  -- Lift even higher
@@ -4626,13 +3394,11 @@ function onObjectRotate(rotated_object, spin, flip, player_color, old_spin, old_
   if rotated_object.tag ~= "Card" and rotated_object.tag ~= "Deck" then return end
 
   local faceup = flip ~= 180
-  local isTapped = not ((old_spin > 45) and math.abs(old_spin - 180) > 45)
 
   local fieldGUID = playerfields[player_color]
   if not fieldGUID then return end
 
   -- Check if the card should transform or not
-  local wasTransform = false
   if faceup == false and rotated_object.tag == "Card" then
     local inField = false
     local zones = rotated_object.getZones() or {}
@@ -4643,27 +3409,10 @@ function onObjectRotate(rotated_object, spin, flip, player_color, old_spin, old_
       waitUntilStable(rotated_object, function()
         local lastIdx = getLastStateIndex(rotated_object)
         if lastIdx and lastIdx > 1 and rotated_object.getStateId() ~= lastIdx then
-          transformCardWhenStable(rotated_object, lastIdx, function(newObject)
-            ReplayNet.log("CARD_TRANSFORMED", player_color, "public",
-              {orientation="frontback"}, {card=newObject})
-          end)
+          transformCardWhenStable(rotated_object, lastIdx)
         end
       end)
     end
-  end
-
-  local is_transformed = rotated_object.getStates() and rotated_object.getStateId() > 1
-
-  if(flip~=old_flip)then
-    ReplayNet.log("CARD_FLIPPED", player_color, (faceup or is_transformed) and "public" or "private",
-      { faceup = faceup }, {card=rotated_object} )
-  end
-  if rotated_object.tag == "Card" and (spin~=old_spin)then
-    ReplayNet.log("CARD_ROTATED", player_color, (faceup or is_transformed) and "public" or "private",
-      { rested = isTapped, faceup = faceup }, {card=rotated_object} )
-  elseif rotated_object.tag == "Deck" and (spin~=old_spin)then
-    ReplayNet.log("STACK_ROTATED", player_color, (faceup or is_transformed) and "public" or "private",
-      { rested = isTapped, faceup = faceup }, {card=rotated_object} )
   end
 
   -- tiny delay helps ensure name/state/description are all “live”
@@ -4911,15 +3660,6 @@ local function spawnFromGASlug(entry, player, opts)
     gm_notes["spawned"] = true
     spawned.setGMNotes(JSON.encode(gm_notes))
 
-    local faceup = not isCardFaceDown(spawned)
-    ReplayNet.log(
-      "CARD_SPAWNED",
-      player.color,
-      faceup and "public" or "private",
-      {},
-      { card = spawned }
-    )
-
     return true
   end
 
@@ -5049,15 +3789,6 @@ local function tutorFromDeckByNameFragmentGA(nameFragment, player)
     end
   end
 
-  -- Replay logging (identity handled lazily)
-  ReplayNet.log(
-    "CARD_TUTORED_FROM_DECK",
-    player.color,
-    "private",
-    { source = best.deckName },
-    { card = taken }
-  )
-
   return taken
 end
 
@@ -5068,14 +3799,6 @@ local function resolveGAEntryOrNotify(fragment, player)
     return nil
   end
   return entry
-end
-
-function Replay_FinalizeFromWidget()
-  ReplayNet.finalizeAndGetCode()
-  REPLAY_STATE=0
-  if GA_DGCrystalRecorder then
-    GA_DGCrystalRecorder.call("refreshReplayState")
-  end
 end
 
 GA_DEFAULT_BOOSTER_COLLATION = "CBL_9_CARD"
@@ -5249,13 +3972,6 @@ function RipBoosterPack(params)
     rotationOverride = rotationOverride
   })
 
-  ReplayNet.log(
-    "GA_BOOSTER_OPENED",
-    player.color,
-    "public",
-    { collation_name = collation_name, card_count = #pack_contents }
-  )
-
   if params.object then
     if params.object.destruct then
       params.object.destruct()
@@ -5295,25 +4011,6 @@ local function gaTestAssertEq(actual, expected, msg)
   if actual ~= expected then
     error((msg or "assertion failed") .. " expected=" .. tostring(expected) .. " actual=" .. tostring(actual), 0)
   end
-end
-
-local function gaTestWithReplayCapture(fn)
-  local captured = {}
-  local oldLog = ReplayNet.log
-  ReplayNet.log = function(eventType, playerColor, visibility, data, cards)
-    table.insert(captured, {
-      eventType = eventType,
-      playerColor = playerColor,
-      visibility = visibility,
-      data = data or {},
-      cards = cards or {},
-    })
-  end
-
-  local ok, err = pcall(fn, captured)
-  ReplayNet.log = oldLog
-  if not ok then error(err, 0) end
-  return captured
 end
 
 -- Future extension note: add shared helpers for table-only suites here.
@@ -5388,71 +4085,6 @@ local function gaTestSuiteCore()
   return gaTestRunCases("core", cases)
 end
 
-local function gaTestSuiteReplay()
-  local cases = {
-    {
-      name = "onLoadCard_stack_target_payload",
-      fn = function()
-        local logs = gaTestWithReplayCapture(function(captured)
-          onLoadCard({ tag = "Deck", guid = "STACK_1" }, { tag = "Card", guid = "LOAD_1" }, "Red")
-          gaTestAssertEq(#captured, 1, "exactly one replay event expected")
-        end)
-
-        gaTestAssertEq(logs[1].eventType, "CARD_LOADED", "event type mismatch")
-        gaTestAssertEq(logs[1].data.load_target_type, "stack", "stack target type mismatch")
-        gaTestAssertEq(logs[1].data.load_target_stack_guid, "STACK_1", "stack guid mismatch")
-        gaTestAssert(logs[1].data.load_target_card_guid == nil, "stack payload should not carry card guid")
-      end
-    },
-    {
-      name = "onUnloadCard_card_target_payload",
-      fn = function()
-        local logs = gaTestWithReplayCapture(function(captured)
-          onUnloadCard({ tag = "Card", guid = "CARD_1" }, { tag = "Card", guid = "LOAD_2" }, "Blue")
-          gaTestAssertEq(#captured, 1, "exactly one replay event expected")
-        end)
-
-        gaTestAssertEq(logs[1].eventType, "CARD_UNLOADED", "event type mismatch")
-        gaTestAssertEq(logs[1].data.load_target_type, "card", "card target type mismatch")
-        gaTestAssertEq(logs[1].data.load_target_card_guid, "CARD_1", "card guid mismatch")
-        gaTestAssert(logs[1].data.load_target_stack_guid == nil, "card payload should not carry stack guid")
-      end
-    },
-    {
-      name = "remote_wrappers_forward_to_handlers",
-      fn = function()
-        local logs = gaTestWithReplayCapture(function(captured)
-          onLoadCardRemote({
-            unit_object = { tag = "Deck", guid = "STACK_REMOTE" },
-            gear_object = { tag = "Card", guid = "LOAD_REMOTE_A" },
-            player_color = "Green",
-          })
-          onUnloadCardRemote({
-            unit_object = { tag = "Card", guid = "CARD_REMOTE" },
-            gear_object = { tag = "Card", guid = "LOAD_REMOTE_B" },
-            player_color = "Green",
-          })
-          gaTestAssertEq(#captured, 2, "two replay events expected")
-        end)
-
-        gaTestAssertEq(logs[1].eventType, "CARD_LOADED", "first event should be load")
-        gaTestAssertEq(logs[2].eventType, "CARD_UNLOADED", "second event should be unload")
-      end
-    },
-    {
-      name = "nil_load_target_still_serializes",
-      fn = function()
-        local logs = gaTestWithReplayCapture(function(captured)
-          onLoadCard(nil, { tag = "Card", guid = "LOAD_NIL" }, "Purple")
-          gaTestAssertEq(#captured, 1, "exactly one replay event expected")
-        end)
-        gaTestAssertEq(logs[1].data.load_target_type, "card", "nil target should serialize as card type")
-      end
-    },
-  }
-  return gaTestRunCases("replay", cases)
-end
-
 local function gaTestSuiteRaccoon(opts)
   opts = opts or {}
   local iterations = tonumber(opts.iterations) or GA_TEST.default_raccoon_iterations
@@ -5490,60 +4122,8 @@ local function gaTestSuiteRaccoon(opts)
     }
   end
 
-  -- Cases are grouped by concern:
-  -- 1) replay payload contract
-  -- 2) metadata/GM notes helpers
+  -- Metadata/GM notes helpers
   local cases = {
-    {
-      name = "fuzz_load_unload_payload_contract",
-      fn = function()
-        math.randomseed(seed)
-        gaTestWithReplayCapture(function(captured)
-          for i = 1, iterations do
-            local useDeckTarget = (math.random(2) == 1)
-            local useRemote = (math.random(2) == 1)
-            local isLoad = (math.random(2) == 1)
-            local includeGuid = (math.random(2) == 1)
-
-            local target = nil
-            if useDeckTarget then
-              target = { tag = "Deck", guid = includeGuid and ("RAC_STACK_" .. tostring(i)) or nil }
-            else
-              target = { tag = "Card", guid = includeGuid and ("RAC_CARD_" .. tostring(i)) or nil }
-            end
-            local loaded = { tag = "Card", guid = "RAC_LOAD_" .. tostring(i) }
-            local playerColor = (i % 2 == 0) and "Red" or "Blue"
-
-            if useRemote then
-              if isLoad then
-                onLoadCardRemote({ unit_object = target, gear_object = loaded, player_color = playerColor })
-              else
-                onUnloadCardRemote({ unit_object = target, gear_object = loaded, player_color = playerColor })
-              end
-            else
-              if isLoad then
-                onLoadCard(target, loaded, playerColor)
-              else
-                onUnloadCard(target, loaded, playerColor)
-              end
-            end
-          end
-
-          gaTestAssertEq(#captured, iterations, "unexpected event count from fuzz run")
-          for i, evt in ipairs(captured) do
-            gaTestAssert(evt.eventType == "CARD_LOADED" or evt.eventType == "CARD_UNLOADED", "unexpected event type at #" .. tostring(i))
-            gaTestAssertEq(evt.visibility, "public", "visibility drift at #" .. tostring(i))
-            local t = evt.data.load_target_type
-            gaTestAssert(t == "card" or t == "stack", "invalid load_target_type at #" .. tostring(i))
-            if t == "stack" then
-              gaTestAssert(evt.data.load_target_card_guid == nil, "stack payload has card guid at #" .. tostring(i))
-            else
-              gaTestAssert(evt.data.load_target_stack_guid == nil, "card payload has stack guid at #" .. tostring(i))
-            end
-          end
-        end)
-      end
-    },
     {
       name = "gmnotes_extract_from_table",
       fn = function()
@@ -5641,16 +4221,13 @@ local function gaTestRunSuites(requestedSuite, opts)
   local function add(r) table.insert(results, r) end
   if suite == "core" then
     add(gaTestSuiteCore())
-  elseif suite == "replay" then
-    add(gaTestSuiteReplay())
   elseif suite == "raccoon" then
     add(gaTestSuiteRaccoon(opts))
   elseif suite == "all" then
     add(gaTestSuiteCore())
-    add(gaTestSuiteReplay())
     add(gaTestSuiteRaccoon(opts))
   else
-    return nil, "Unknown suite '" .. tostring(requestedSuite) .. "'. Use core|replay|raccoon|all."
+    return nil, "Unknown suite '" .. tostring(requestedSuite) .. "'. Use core|raccoon|all."
   end
 
   return results, nil
@@ -5701,7 +4278,7 @@ local function gaTestHandleChat(player, rawMessage)
   local results, suiteErr = resultsOrErr, maybeErr
   if not results then
     gaTestBroadcast(player, "[GA Test] " .. tostring(suiteErr), {1, 0.5, 0.2})
-    gaTestBroadcast(player, "[GA Test] Usage: !ga-test [core|replay|raccoon|all] [iterations] [seed]", {0.9, 0.9, 0.9})
+    gaTestBroadcast(player, "[GA Test] Usage: !ga-test [core|raccoon|all] [iterations] [seed]", {0.9, 0.9, 0.9})
     return true
   end
 
@@ -5727,19 +4304,6 @@ function onChat(message, player)
   local m = message or ""
 
   if gaTestHandleChat(player, m) then
-    return false
-  end
-
-  if m == "!begin-replay" then
-    ReplayNet.clear()
-    for _, player_color in ipairs({"Red", "Blue", "Green", "Purple"}) do
-      sendDeckSnapshotForReplay(player_color)
-    end
-    return false
-  end
-
-  if m == "!finalize-replay" then
-    ReplayNet.finalizeAndGetCode()
     return false
   end
 

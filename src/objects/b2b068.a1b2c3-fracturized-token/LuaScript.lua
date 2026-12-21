@@ -59,7 +59,6 @@ function setTokenImage(mode, player_color)
     self.setName(mode .. " Token")
     current_mode = mode
     current_mode_number = status_token_numbers_by_mode[mode]
-    Global.call("onMarkerSetIdentityRemote", {marker=self, player_color=player_color})
 end
 
 function onNumberTyped(player_color, number)
