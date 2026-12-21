@@ -7,7 +7,7 @@
       "file": "global/LuaScript.lua",
       "guid_path": [],
       "field": "LuaScript",
-      "sha256": "7238b52f6bcf52df4df2427d71e31fc9d55605546b53a9b34f88b12d54dc9a82"
+      "sha256": "4690626ff82de6c222441cdc47e9fc333bce36676f1464c0fc2dbdf29c00adf8"
     },
     {
       "file": "global/XmlUI.xml",
@@ -339,7 +339,7 @@
       "field": "LuaScript",
       "name": "PiecePack_Arms",
       "nickname": "GA_EffectLibrary",
-      "sha256": "42c9eef745af490dc1e32a0e5ab431488e3e115f22ccced6bed84d24c5646dc2"
+      "sha256": "345f4d65cef33581f51d7cff50e32b8b3f1ab2b31d48829575497f9fbffd7be7"
     },
     {
       "file": "objects/7deec9-ga-load-menu/LuaScript.lua",

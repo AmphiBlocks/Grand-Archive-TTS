@@ -137,6 +137,11 @@ def home_deck_for(card: dict) -> str:
         return "none"
     if is_song(card):
         return "song"
+    types = [str(t).upper() for t in (card.get("types") or [])]
+    if "LESSER BOON" in types:
+        return "lesser_boon"
+    if "GREATER BOON" in types:
+        return "greater_boon"
     cost = card.get("cost") or {}
     cost_type = (cost.get("type") or "").lower()
     if cost_type == "memory":

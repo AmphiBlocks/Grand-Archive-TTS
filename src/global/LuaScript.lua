@@ -1669,6 +1669,10 @@ local function getShoutSpoilerUuid(image)
   return slug and "shoutspoiler:" .. slug
 end
 
+local function isAuxiliaryHomeDeck(zoneName)
+  return zoneName == "song" or zoneName == "lesser_boon" or zoneName == "greater_boon"
+end
+
 function getDeck(name, cards, player)
     global_offset = (global_offset % 30) + 1
 
@@ -1763,7 +1767,7 @@ function getDeck(name, cards, player)
                   uuid = frontSideuuid,
                   image = frontSide.image,
                   owner = player.color,
-                  ["home-deck"] = entry and (entry["home_deck"] or entry["home-deck"]) or name,
+                  ["home-deck"] = isAuxiliaryHomeDeck(name) and name or (entry and (entry["home_deck"] or entry["home-deck"]) or name),
                   types = entry and entry["types"] or nil,
                   subtypes = entry and entry["subtypes"] or nil,
                 })
@@ -1782,7 +1786,7 @@ function getDeck(name, cards, player)
                   uuid = backSideuuid,
                   image = backSide.image,
                   owner = player.color,
-                  ["home-deck"] = entry and (entry["home_deck"] or entry["home-deck"]) or name,
+                  ["home-deck"] = isAuxiliaryHomeDeck(name) and name or (entry and (entry["home_deck"] or entry["home-deck"]) or name),
                   types = entry and entry["types"] or nil,
                   subtypes = entry and entry["subtypes"] or nil,
                 })
@@ -1856,7 +1860,7 @@ function getDeck(name, cards, player)
                   uuid = uuid,
                   image = card.image,
                   owner = player.color,
-                  ["home-deck"] = name == "song" and name or (entry and (entry["home_deck"] or entry["home-deck"]) or name),
+                  ["home-deck"] = isAuxiliaryHomeDeck(name) and name or (entry and (entry["home_deck"] or entry["home-deck"]) or name),
                   types = entry and entry["types"] or nil,
                   subtypes = entry and entry["subtypes"] or nil,
                 })
@@ -1891,6 +1895,7 @@ function getDeck(name, cards, player)
     end
 
     if #contained_objs == 1 then
+        contained_objs[1].Transform.rotX = 0
         contained_objs[1].Transform.rotZ = 180
         return contained_objs[1]
     else
@@ -2062,28 +2067,30 @@ local function adaptFanOfInDeck(response)
 
   local cards = {}
   local missing = {}
-  for _, section in ipairs({"main", "material", "sideboard", "song"}) do
+  for _, section in ipairs({"main", "material", "sideboard", "song", "pantheon", "lesser_boon", "greater_boon"}) do
     local lines = deck[section]
     if lines ~= nil and type(lines) ~= "table" then
       return nil, "FanOfIn returned invalid deck data."
     end
 
-    cards[section] = {}
-    for _, line in ipairs(lines or {}) do
-      if type(line) ~= "table" or type(line.name) ~= "string" or line.name == "" then
-        return nil, "FanOfIn returned invalid deck data."
-      end
-      if type(line.imageUrl) ~= "string" or line.imageUrl == "" then
-        table.insert(missing, line.name)
-      else
-        local card = { name = line.name, quantity = line.quantity, image = line.imageUrl }
-        if type(line.backImageUrl) == "string" and line.backImageUrl ~= "" then
-          card.orientation = "front"
-          card.orientations = {
-            { name = line.name, orientation = "back", image = line.backImageUrl },
-          }
+    if lines ~= nil or section == "main" or section == "material" or section == "sideboard" or section == "song" then
+      cards[section] = {}
+      for _, line in ipairs(lines or {}) do
+        if type(line) ~= "table" or type(line.name) ~= "string" or line.name == "" then
+          return nil, "FanOfIn returned invalid deck data."
         end
-        table.insert(cards[section], card)
+        if type(line.imageUrl) ~= "string" or line.imageUrl == "" then
+          table.insert(missing, line.name)
+        else
+          local card = { name = line.name, quantity = line.quantity, image = line.imageUrl, types = line.types }
+          if type(line.backImageUrl) == "string" and line.backImageUrl ~= "" then
+            card.orientation = "front"
+            card.orientations = {
+              { name = line.name, orientation = "back", image = line.backImageUrl },
+            }
+          end
+          table.insert(cards[section], card)
+        end
       end
     end
   end
@@ -3184,7 +3191,7 @@ function makeDeckSnapshotForReplay(playerColor)
 end
 
 local function resolveSnapshotHomeDeck(card, zoneName)
-  if zoneName == "song" then return zoneName end
+  if isAuxiliaryHomeDeck(zoneName) then return zoneName end
 
   if GA_EffectLibrary and GA_EffectLibrary.call then
     local entry = GA_EffectLibrary.call("getEntry", { slug = slugify(card.name), orientation = "front" })
