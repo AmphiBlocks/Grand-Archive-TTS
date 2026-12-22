@@ -7,13 +7,13 @@
       "file": "global/LuaScript.lua",
       "guid_path": [],
       "field": "LuaScript",
-      "sha256": "2815c84c4ccc7cfdc230233440d84fd9f63fd7205c8b947b9934627364396940"
+      "sha256": "0005bd0f3b8d45df766732f03b4c4178f0a927d07435f368e84f8dfcc9a4a0d7"
     },
     {
       "file": "global/XmlUI.xml",
       "guid_path": [],
       "field": "XmlUI",
-      "sha256": "57bd89816e6891f74bbe2c3e1a42f5394d8552779fb4cac5992d7e9f880b3381"
+      "sha256": "602aa886086cdbf848dec5b933a66a6df4c53fa0e6a000705dd988379d74da20"
     },
     {
       "file": "objects/35894d-red-playmat-template/LuaScript.lua",

@@ -92,6 +92,14 @@ https://api.tabletopsimulator.com/ui/introUI/
       minWidth="170"
       onClick="togglePlayerCount"
     >Toggle 2P / 4P</Button>
+    <Button
+      colors="#5865F2|#7983F5|#4752C4|#C9CDFB"
+      textColor="#FFFFFF"
+      fontStyle="Bold"
+      preferredHeight="40"
+      minWidth="170"
+      onClick="openDiscordFromOptions"
+    >Bugs / Discord</Button>
   </VerticalLayout>
 
   <HorizontalLayout
@@ -352,4 +360,53 @@ https://api.tabletopsimulator.com/ui/introUI/
       <Text offsetX="-200" fontSize="32" color="#FFFFFF"> </Text>
     </VerticalLayout>
   </Panel>
+</Panel>
+
+<Panel
+  id="discord_layout"
+  rectAlignment="LowerRight"
+  width="300"
+  height="84"
+  offsetXY="-80 60"
+  color="#1B1F2AF2"
+  padding="10 10 8 8"
+  visibility="Pink"
+>
+  <VerticalLayout
+    spacing="6"
+    childForceExpandHeight="false"
+    childForceExpandWidth="true"
+  >
+    <HorizontalLayout
+      spacing="6"
+      childForceExpandHeight="false"
+      childForceExpandWidth="false"
+      preferredHeight="24"
+    >
+      <Text
+        alignment="MiddleLeft"
+        fontSize="13"
+        fontStyle="Bold"
+        color="#FFFFFF"
+        flexibleWidth="1"
+      >Report bugs / feedback (Ctrl+C):</Text>
+      <Button
+        colors="#FF0000|#FF8888|#880000|#FFDDDD"
+        fontStyle="Bold"
+        minWidth="24"
+        preferredWidth="24"
+        minHeight="24"
+        preferredHeight="24"
+        onClick="closeDiscordLayout"
+      >✖</Button>
+    </HorizontalLayout>
+    <InputField
+      id="discord_url_input"
+      minHeight="32"
+      preferredHeight="32"
+      fontSize="14"
+      text="https://discord.gg/5q8FrMgnK"
+      onEndEdit="resetDiscordInviteInput"
+    />
+  </VerticalLayout>
 </Panel>
