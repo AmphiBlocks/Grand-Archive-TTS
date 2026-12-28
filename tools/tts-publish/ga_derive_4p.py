@@ -7,7 +7,7 @@ that button's handler, Global `togglePlayerCount()`, does to the saved state:
 
   * every `moveObjectX(<table>.<Color>, <distVar>)` / `moveObjectXSnap(...)` call adds
     the 2P->4P distance to that object's Transform.posX
-    (moveDistance=-20, hideDistance=-200, swapsidesDistance=-65 in the 2P->4P branch);
+    (moveDistance=-20, hideDistance=-200, swapsidesDistance=-65, glimpseSwapDistance=-68 in the 2P->4P branch);
   * every `setPlayuatOverlay(<table>.<Color>, playmat_overlay_url)` call swaps that
     CardCustom's face to `playmat_overlay_pantheon`. TTS re-registers the face as a new
     CustomDeck id (max id + 1), so CardID/CustomDeck keys are renumbered the same way.

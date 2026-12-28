@@ -699,12 +699,14 @@ function togglePlayerCount()
     local moveDistance = -20
     local hideDistance = -200
     local swapsidesDistance = -65
+    local glimpseSwapDistance = -68
     local shouldLock = false
 
     if isFourPlayerMode() then
       moveDistance = 20
       hideDistance = 200
       swapsidesDistance = 65
+      glimpseSwapDistance = 68
       shouldLock = true
     end
 
@@ -721,7 +723,7 @@ function togglePlayerCount()
 
     moveObjectX(playerhandzones.Red,  moveDistance)
     moveObjectX(playerhandzones.Blue, moveDistance)
-    moveObjectX(playerglimpsezones.Red,  moveDistance)
+    moveObjectX(playerglimpsezones.Red,  glimpseSwapDistance)
     moveObjectX(playerglimpsezones.Blue, moveDistance)
     moveObjectX(playerfields.Red,  moveDistance)
     moveObjectX(playerfields.Blue, moveDistance)
@@ -1414,6 +1416,55 @@ local function adaptFanOfInDeck(response)
   return { cards = cards }
 end
 
+local function resolveTcgArchitectUrl(deck_url)
+  if type(deck_url) ~= "string" then return nil end
+  local cleanUrl = deck_url:match("^[^?#]+")
+  if not cleanUrl then return nil end
+  cleanUrl = cleanUrl:gsub("/+$", "")
+  local host, path = cleanUrl:match("^https?://([^/]+)(/.*)$")
+  if not host or not path then return nil end
+  host = host:lower()
+  if host ~= "tcgarchitect.com" and host ~= "www.tcgarchitect.com" and host ~= "api.tcgarchitect.com" then
+    return nil
+  end
+
+  local lowerPath = path:lower()
+  local routes = {
+    { prefix = "/grand-archive/decks/", target = "deck" },
+    { prefix = "/grand-archive/tournaments/decklists/", target = "tournament-deck" },
+    { prefix = "/tts/grand-archive/deck/", target = "deck" },
+    { prefix = "/tts/grand-archive/tournament-deck/", target = "tournament-deck" },
+  }
+  for _, route in ipairs(routes) do
+    if lowerPath:sub(1, #route.prefix) == route.prefix then
+      local rest = path:sub(#route.prefix + 1)
+      local id = rest:match("^([^/]+)")
+      if id and id ~= "" then
+        return "https://api.tcgarchitect.com/tts/grand-archive/" .. route.target .. "/" .. id
+      end
+    end
+  end
+  return nil
+end
+
+local function formatImportErrorMessage(err)
+  if type(err) == "table" then
+    if type(err.message) == "string" and err.message ~= "" then
+      return err.message
+    end
+    local ok, encoded = pcall(JSON.encode, err)
+    if ok and type(encoded) == "string" and encoded ~= "" then
+      return encoded
+    end
+  end
+  local text = tostring(err or "")
+  text = text:gsub("^%s+", ""):gsub("%s+$", "")
+  if text == "" then
+    return "Unknown error"
+  end
+  return text
+end
+
 function importDeckFromURL(deck_url, player, value, index)
 
   if deck_url ~= nil and deck_url:len() > 0 then
@@ -1469,9 +1520,13 @@ function importDeckFromURL(deck_url, player, value, index)
     elseif deck_url:find("jsonblob.com") ~= nil then
         deck_url = deck_url:gsub("jsonblob.com/", "jsonblob.com/api/jsonBlob/")
         site = "jsonblob.com"
-    elseif deck_url:find("tcgarchitect.com") ~= nil then
-        deck_url = deck_url:gsub("tcgarchitect.com/grand%-archive/decks/", "api.tcgarchitect.com/tts/grand-archive/deck/")
-        deck_url = deck_url:gsub("tcgarchitect.com/grand%-archive/tournaments/decklists/", "api.tcgarchitect.com/tts/grand-archive/tournament-deck/")
+    elseif host == "tcgarchitect.com" or host == "www.tcgarchitect.com" or host == "api.tcgarchitect.com" then
+        local resolvedUrl = resolveTcgArchitectUrl(deck_url)
+        if not resolvedUrl then
+            broadcastToColor("Invalid TCG Architect URL! Use a deck link like tcgarchitect.com/grand-archive/decks/<id>.", player.color, {255,0,0})
+            return true
+        end
+        deck_url = resolvedUrl
         site = "tcgarchitect.com"
     elseif deck_url:find("fractalofin.site") ~= nil then
         local event_id, player_id,suffix
@@ -1516,8 +1571,26 @@ function importDeckFromURL(deck_url, player, value, index)
         end
       end
 
+      if site == "tcgarchitect.com" then
+        if responseCode == 403 or responseCode == 404 then
+          broadcastToColor("This TCG Architect deck was not found or is private.", player.color, {255,0,0})
+          return false
+        elseif req.is_error or responseCode >= 400 then
+          local errMsg = req.error
+          local okErr, errJson = pcall(JSON.decode, tostring(req.text or ""))
+          if okErr and type(errJson) == "table" and (errJson.error ~= nil or errJson.message ~= nil) then
+            errMsg = errJson.error or errJson.message
+          end
+          log("TCG Architect import failed (" .. tostring(responseCode) .. "): " .. formatImportErrorMessage(errMsg))
+          broadcastToColor("Could not load the TCG Architect deck: " .. formatImportErrorMessage(errMsg), player.color, {255,0,0})
+          return false
+        end
+      end
+
       if req.is_error then
         log(req.error)
+        broadcastToColor("Deck import failed: " .. formatImportErrorMessage(req.error), player.color, {255,0,0})
+        return false
       else
         local responseText = tostring(req.text or "")
         local normalizedText = responseText:gsub("^%s+", ""):gsub("%s+$", "")
@@ -1548,8 +1621,12 @@ function importDeckFromURL(deck_url, player, value, index)
           if json.error == "silvie/bad-request" then
             broadcastToColor("Invalid Silvie.org Decklist!", player.color, {255,0,0})
           else
-            broadcastToColor("Unknown Error :(", player.color, {255,0,0})
+            broadcastToColor("Deck import failed: " .. formatImportErrorMessage(json.error), player.color, {255,0,0})
           end
+          return false
+        elseif json.cards == nil and type(json.message) == "string" and json.message ~= "" then
+          log(json.message)
+          broadcastToColor("Deck import failed: " .. json.message, player.color, {255,0,0})
           return false
         else
           local mainCardCount = 0
@@ -4133,6 +4210,43 @@ local function gaTestSuiteCore()
         local down = { getRotation = function() return { z = 180 } end }
         gaTestAssert(isCardFaceDown(up) == false, "z=0 should not be face-down for current table orientation rules")
         gaTestAssert(isCardFaceDown(down) == true, "z=180 should be face-down for current table orientation rules")
+      end
+    },
+    {
+      name = "resolveTcgArchitectUrl_rewrites_variants",
+      fn = function()
+        gaTestAssertEq(
+          resolveTcgArchitectUrl("https://tcgarchitect.com/grand-archive/decks/AbC123"),
+          "https://api.tcgarchitect.com/tts/grand-archive/deck/AbC123",
+          "plain deck URL should rewrite"
+        )
+        gaTestAssertEq(
+          resolveTcgArchitectUrl("https://www.tcgarchitect.com/grand-archive/decks/AbC123/edit?tab=main#top"),
+          "https://api.tcgarchitect.com/tts/grand-archive/deck/AbC123",
+          "www deck URL with trailing segment/query/fragment should rewrite cleanly"
+        )
+        gaTestAssertEq(
+          resolveTcgArchitectUrl("https://www.tcgarchitect.com/grand-archive/tournaments/decklists/42/"),
+          "https://api.tcgarchitect.com/tts/grand-archive/tournament-deck/42",
+          "www tournament decklist URL should rewrite cleanly"
+        )
+        gaTestAssertEq(
+          resolveTcgArchitectUrl("https://api.tcgarchitect.com/tts/grand-archive/deck/AbC123"),
+          "https://api.tcgarchitect.com/tts/grand-archive/deck/AbC123",
+          "direct api URL should be accepted"
+        )
+        gaTestAssert(
+          resolveTcgArchitectUrl("https://www.tcgarchitect.com/grand-archive/decks/") == nil,
+          "deck index URL without id should return nil"
+        )
+      end
+    },
+    {
+      name = "formatImportErrorMessage_formats_strings_and_tables",
+      fn = function()
+        gaTestAssertEq(formatImportErrorMessage("  Deck is private  "), "Deck is private", "string errors should trim")
+        gaTestAssertEq(formatImportErrorMessage({ message = "Not found" }), "Not found", "table errors with message should extract message")
+        gaTestAssertEq(formatImportErrorMessage(""), "Unknown error", "empty error should fall back cleanly")
       end
     },
   }
